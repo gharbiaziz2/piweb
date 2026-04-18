@@ -1,0 +1,15 @@
+{% set isFavorite = hotel.idHotel in favoriteHotelIds|default([]) %}
+
+{% if app.user %}
+  <form method="post" action="{{ path('app_hotels_toggle_favorite', {'hotelId': hotel.idHotel}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('hotel_favorite_' ~ hotel.idHotel) }}">
+    <input type="hidden" name="redirect_to" value="{{ app.request.uri }}">
+    <button type="submit" class="btn {{ isFavorite ? 'btn-danger' : 'btn-outline-danger' }} {{ buttonClass|default('') }}">
+      <i class="fas fa-heart me-1"></i>{{ isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
+    </button>
+  </form>
+{% else %}
+  <a href="{{ path('auth_login') }}" class="btn btn-outline-danger {{ buttonClass|default('') }}">
+    <i class="fas fa-heart me-1"></i>Connectez-vous pour ajouter aux favoris
+  </a>
+{% endif %}

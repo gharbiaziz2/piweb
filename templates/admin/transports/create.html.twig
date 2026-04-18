@@ -1,0 +1,232 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Create Transport{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="page-head">
+    <h1 class="page-title">Add New Transport</h1>
+    <ol class="breadcrumb">
+      <li><a href="{{ path('admin_dashboard') }}">Dashboard</a></li>
+      <li><a href="{{ path('admin_transports_list') }}">Transports</a></li>
+      <li class="active">Create</li>
+    </ol>
+  </div>
+
+  <div class="page-body">
+    <!-- Flash Messages -->
+    {% if errors %}
+      <div class="alert alert-danger alert-dismissible fade in" role="alert">
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+        <strong>Validation errors found:</strong>
+        <ul style="margin-bottom: 0; margin-top: 10px;">
+          {% for field, fieldErrors in errors %}
+            {% for error in fieldErrors %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    {% for type, messages in app.flashes %}
+      {% for message in messages %}
+        <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade in" role="alert">
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endfor %}
+
+    <div class="row">
+      <div class="col-md-8">
+        <div class="card">
+          <div class="card-head">
+            <header>Transport Information</header>
+          </div>
+          <div class="card-body">
+            <form method="POST" class="form-horizontal">
+              <!-- Company Name -->
+              <div class="form-group {% if errors['compagnie'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Company Name <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <input type="text" name="compagnie" class="form-control" value="{{ transport.compagnie|default('') }}" placeholder="e.g., Air Tunisia">
+                  {% if errors['compagnie'] is defined %}
+                    <span class="help-block">
+                      {% for error in errors['compagnie'] %}
+                        <i class="zmdi zmdi-alert-triangle"></i> {{ error }}<br>
+                      {% endfor %}
+                    </span>
+                  {% else %}
+                    <small class="form-text text-muted">Must be between 3 and 120 characters</small>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Transport Type -->
+              <div class="form-group {% if errors['type_transport'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Type <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <select name="type_transport" class="form-control">
+                    <option value="">-- Select Transport Type --</option>
+                    <option value="AVION" {% if transport.typeTransport|default('') == 'AVION' %}selected{% endif %}>
+                      <i class="zmdi zmdi-airplane"></i> Airplane
+                    </option>
+                    <option value="TRAIN" {% if transport.typeTransport|default('') == 'TRAIN' %}selected{% endif %}>
+                      <i class="zmdi zmdi-train"></i> Train
+                    </option>
+                    <option value="BUS" {% if transport.typeTransport|default('') == 'BUS' %}selected{% endif %}>
+                      <i class="zmdi zmdi-directions-bus"></i> Bus
+                    </option>
+                    <option value="BATEAU" {% if transport.typeTransport|default('') == 'BATEAU' %}selected{% endif %}>
+                      <i class="zmdi zmdi-oil"></i> Boat
+                    </option>
+                    <option value="VOITURE" {% if transport.typeTransport|default('') == 'VOITURE' %}selected{% endif %}>
+                      <i class="zmdi zmdi-car"></i> Car
+                    </option>
+                  </select>
+                  {% if errors['type_transport'] is defined %}
+                    <span class="help-block">
+                      {% for error in errors['type_transport'] %}
+                        <i class="zmdi zmdi-alert-triangle"></i> {{ error }}<br>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Departure Country -->
+              <div class="form-group {% if errors['pays_depart'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Departure Country <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <input type="text" name="pays_depart" class="form-control" value="{{ transport.paysDepart|default('') }}" placeholder="e.g., Tunisia">
+                  {% if errors['pays_depart'] is defined %}
+                    <span class="help-block">
+                      {% for error in errors['pays_depart'] %}
+                        <i class="zmdi zmdi-alert-triangle"></i> {{ error }}<br>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Arrival Country -->
+              <div class="form-group {% if errors['pays_arrivee'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Arrival Country <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <input type="text" name="pays_arrivee" class="form-control" value="{{ transport.paysArrivee|default('') }}" placeholder="e.g., France">
+                  {% if errors['pays_arrivee'] is defined %}
+                    <span class="help-block">
+                      {% for error in errors['pays_arrivee'] %}
+                        <i class="zmdi zmdi-alert-triangle"></i> {{ error }}<br>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Departure Date -->
+              <div class="form-group {% if errors['date_depart'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Departure Date <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <input type="date" name="date_depart" class="form-control" value="{% if transport.dateDepart %}{{ transport.dateDepart|date('Y-m-d') }}{% endif %}">
+                  {% if errors['date_depart'] is defined %}
+                    <span class="help-block">
+                      {% for error in errors['date_depart'] %}
+                        <i class="zmdi zmdi-alert-triangle"></i> {{ error }}<br>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Return Date -->
+              <div class="form-group {% if errors['date_retour'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Return Date <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <input type="date" name="date_retour" class="form-control" value="{% if transport.dateRetour %}{{ transport.dateRetour|date('Y-m-d') }}{% endif %}">
+                  {% if errors['date_retour'] is defined %}
+                    <span class="help-block">
+                      {% for error in errors['date_retour'] %}
+                        <i class="zmdi zmdi-alert-triangle"></i> {{ error }}<br>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Price -->
+              <div class="form-group {% if errors['prix'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Price (TND) <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <input type="number" name="prix" class="form-control" value="{{ transport.prix|default('') }}" placeholder="0.00" step="0.01" min="0">
+                  {% if errors['prix'] is defined %}
+                    <span class="help-block">
+                      {% for error in errors['prix'] %}
+                        <i class="zmdi zmdi-alert-triangle"></i> {{ error }}<br>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Available Places -->
+              <div class="form-group {% if errors['nbr_places'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Available Places <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <input type="number" name="nbr_places" class="form-control" value="{{ transport.nbrPlaces|default(10) }}" placeholder="10" min="1">
+                  {% if errors['nbr_places'] is defined %}
+                    <span class="help-block">
+                      {% for error in errors['nbr_places'] %}
+                        <i class="zmdi zmdi-alert-triangle"></i> {{ error }}<br>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Related Voyage -->
+              <div class="form-group {% if errors['voyage'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Associated Voyage <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <select name="voyage" class="form-control">
+                    <option value="">-- Select a Voyage --</option>
+                    {% for voyage in voyages %}
+                      <option value="{{ voyage.idVoyage }}" {% if transport.voyage and transport.voyage.idVoyage == voyage.idVoyage %}selected{% endif %}>
+                        {{ voyage.typeVoyage }} ({{ voyage.dateDepart|date('d/m/Y') }} - {{ voyage.dateRetour|date('d/m/Y') }})
+                      </option>
+                    {% endfor %}
+                  </select>
+                  {% if errors['voyage'] is defined %}
+                    <span class="help-block">
+                      {% for error in errors['voyage'] %}
+                        <i class="zmdi zmdi-alert-triangle"></i> {{ error }}<br>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="form-group">
+                <div class="col-sm-offset-3 col-sm-9">
+                  <button type="submit" class="btn btn-success">
+                    <i class="zmdi zmdi-check"></i> Create Transport
+                  </button>
+                  <a href="{{ path('admin_transports_list') }}" class="btn btn-default">
+                    <i class="zmdi zmdi-close"></i> Cancel
+                  </a>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

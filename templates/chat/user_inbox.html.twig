@@ -1,0 +1,29 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Chat Admin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <h1 class="mb-4">Chat avec l administration</h1>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      {% if admins is empty %}
+        <div class="alert alert-info mb-0">Aucun admin disponible pour le moment.</div>
+      {% else %}
+        <div class="list-group">
+          {% for admin in admins %}
+            <a href="{{ path('app_chat_conversation', {'adminId': admin.id}) }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-bold">{{ admin.firstName }} {{ admin.lastName }}</div>
+                <div class="small text-muted">{{ admin.email }}</div>
+              </div>
+              <span class="btn btn-outline-primary btn-sm">Ouvrir</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

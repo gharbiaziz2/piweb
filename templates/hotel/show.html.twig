@@ -1,0 +1,172 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}{{ hotel.nom }} - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row">
+    <div class="col-12 mb-4">
+      <a href="{{ path('app_hotels') }}" class="btn btn-outline-primary btn-sm mb-3">
+        <i class="fas fa-arrow-left"></i> Retour
+      </a>
+      <h1 class="display-4 text-primary">{{ hotel.nom }}</h1>
+      <p class="lead text-muted">
+        <i class="fas fa-map-marker-alt text-danger"></i>
+        {{ hotel.ville }}, {{ hotel.pays }}
+      </p>
+    </div>
+  </div>
+
+  <div class="row mb-4">
+    <div class="col-12">
+      <div class="rating-box mb-3">
+        <span class="badge bg-success badge-lg">
+          <i class="fas fa-star"></i> 4.5/5 <small>(235 avis)</small>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mb-4">
+    <div class="col-12 col-lg-8">
+      {% if hotel.image %}
+        <img src="{{ hotel.image }}" class="img-fluid rounded-lg mb-4" alt="{{ hotel.nom }}" style="max-height: 500px; object-fit: cover; width: 100%;">
+      {% else %}
+        <div class="bg-light d-flex align-items-center justify-content-center rounded-lg mb-4" style="height: 500px;">
+          <i class="fas fa-hotel fa-5x text-muted"></i>
+        </div>
+      {% endif %}
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h4 class="card-title mb-4">À propos de cet hôtel</h4>
+          
+          {% if hotel.description %}
+            <p class="card-text text-muted">{{ hotel.description }}</p>
+          {% else %}
+            <p class="card-text text-muted">
+              Un hôtel de qualité offrant un excellent rapport qualité-prix, situé dans un emplacement stratégique.
+            </p>
+          {% endif %}
+
+          <hr class="my-4">
+
+          <div class="row">
+            <div class="col-12 col-md-6 mb-4">
+              <h6 class="text-muted mb-3">Équipements</h6>
+              <ul class="list-unstyled">
+                <li class="mb-2"><i class="fas fa-wifi text-primary"></i> WiFi gratuit</li>
+                <li class="mb-2"><i class="fas fa-swimming-pool text-primary"></i> Piscine</li>
+                <li class="mb-2"><i class="fas fa-utensils text-primary"></i> Restaurant</li>
+                <li class="mb-2"><i class="fas fa-dumbbell text-primary"></i> Salle de fitness</li>
+              </ul>
+            </div>
+            <div class="col-12 col-md-6 mb-4">
+              <h6 class="text-muted mb-3">Services</h6>
+              <ul class="list-unstyled">
+                <li class="mb-2"><i class="fas fa-concierge-bell text-primary"></i> Conciergerie</li>
+                <li class="mb-2"><i class="fas fa-van text-primary"></i> Service de transport</li>
+                <li class="mb-2"><i class="fas fa-phone text-primary"></i> Assistance 24h/24</li>
+                <li class="mb-2"><i class="fas fa-coffee text-primary"></i> Petit-déjeuner inclus</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Avis des Clients</h5>
+          
+          <div class="review-item border-bottom pb-3 mb-3">
+            <div class="d-flex align-items-start">
+              <img src="{{ asset('images/avatars/avatar-1.png') }}" class="rounded-circle me-3" width="50" alt="Client">
+              <div class="flex-grow-1">
+                <div class="d-flex align-items-center mb-2">
+                  <h6 class="mb-0">Fatima Ahmed</h6>
+                  <div class="ms-2">
+                    <span class="text-warning">★★★★★</span>
+                  </div>
+                </div>
+                <p class="text-muted small mb-0">Excellent hôtel, très recommandé !</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="review-item border-bottom pb-3 mb-3">
+            <div class="d-flex align-items-start">
+              <img src="{{ asset('images/avatars/avatar-2.png') }}" class="rounded-circle me-3" width="50" alt="Client">
+              <div class="flex-grow-1">
+                <div class="d-flex align-items-center mb-2">
+                  <h6 class="mb-0">Mohamed Saïdi</h6>
+                  <div class="ms-2">
+                    <span class="text-warning">★★★★</span>
+                  </div>
+                </div>
+                <p class="text-muted small mb-0">Très bon accueil et bon rapport qualité-prix.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="card border-0 shadow-lg sticky-top" style="top: 20px;">
+        <div class="card-body">
+          <div class="price-box mb-4">
+            <p class="text-muted mb-2">Prix par nuit</p>
+            <h2 class="text-primary mb-0">{{ hotel.prixNuit | number_format(2, ',', ' ') }} TND</h2>
+          </div>
+
+          <hr class="my-4">
+
+          <div class="booking-form">
+            <div class="mb-3">
+              <label class="form-label">Arrivée</label>
+              <input type="date" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Départ</label>
+              <input type="date" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Nombre de chambres</label>
+              <select class="form-select" required>
+                <option selected>1 chambre</option>
+                <option>2 chambres</option>
+                <option>3 chambres</option>
+                <option>4+ chambres</option>
+              </select>
+            </div>
+
+            <button class="btn btn-success btn-lg btn-block rounded-pill mb-2">
+              <i class="fas fa-search"></i> Vérifier la disponibilité
+            </button>
+            
+            <button class="btn btn-primary btn-lg btn-block rounded-pill">
+              <i class="fas fa-shopping-cart"></i> Réserver
+            </button>
+          </div>
+
+          <p class="text-center text-muted mt-3 small">
+            <i class="fas fa-shield-alt"></i> Paiement sécurisé
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .price-box {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 8px;
+  }
+  .review-item {
+    padding-bottom: 15px;
+  }
+</style>
+{% endblock %}

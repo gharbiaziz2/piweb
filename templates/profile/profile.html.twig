@@ -1,0 +1,299 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}My Profile - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container mt-5 pt-5">
+    <div class="row">
+        <div class="col-md-3">
+            <!-- Profile Card -->
+            <div class="card mb-4">
+                <div class="card-body text-center">
+                    {% if user.photo %}
+                        <img src="{{ user.photo }}" alt="Profile" class="img-fluid rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;">
+                    {% else %}
+                        <div class="bg-secondary rounded-circle mx-auto mb-3" style="width: 150px; height: 150px; display: flex; align-items: center; justify-content: center;">
+                            <i class="icon-user" style="font-size: 60px; color: white;"></i>
+                        </div>
+                    {% endif %}
+                    
+                    <h4 class="card-title">{{ user.firstName }} {{ user.lastName }}</h4>
+                    <p class="text-muted">{{ user.email }}</p>
+                    
+                    {% if user.role == 'ADMIN' %}
+                        <span class="badge badge-danger">Admin</span>
+                    {% elseif user.role == 'GUIDE_TOURISTIQUE' %}
+                        <span class="badge badge-info">Tour Guide</span>
+                    {% else %}
+                        <span class="badge badge-success">Client</span>
+                    {% endif %}
+                    
+                    {% if user.statut == 'ACTIVE' %}
+                        <span class="badge badge-success ml-2">Active</span>
+                    {% else %}
+                        <span class="badge badge-secondary ml-2">Inactive</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Account Info</h5>
+                    <ul class="list-unstyled">
+                        <li><strong>Member Since:</strong> {{ user.createdAt|date('M d, Y') }}</li>
+                        <li><strong>Status:</strong> {{ user.statut }}</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <!-- Edit Profile Form -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Edit Profile</h5>
+                </div>
+                <div class="card-body">
+                    {% if app.flashes('success') %}
+                        {% for message in app.flashes('success') %}
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                <strong>Success!</strong> {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if app.flashes('error') %}
+                        {% for message in app.flashes('error') %}
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <strong>Error:</strong> {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+                        
+                        {% if form.vars.errors|length > 0 %}
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <strong>Form Validation Errors:</strong>
+                                <ul class="mb-0 mt-2">
+                                    {% for error in form.vars.errors %}
+                                        <li><small>{{ error.message }}</small></li>
+                                    {% endfor %}
+                                </ul>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endif %}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form_label(form.firstName, 'First Name') }}
+                                    {{ form_widget(form.firstName) }}
+                                    {% if form.firstName.vars.errors|length > 0 %}
+                                        <div class="alert alert-danger py-2 mt-2 mb-0">
+                                            {% for error in form.firstName.vars.errors %}
+                                                <small><strong>✗</strong> {{ error.message }}</small><br>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form_label(form.lastName, 'Last Name') }}
+                                    {{ form_widget(form.lastName) }}
+                                    {% if form.lastName.vars.errors|length > 0 %}
+                                        <div class="alert alert-danger py-2 mt-2 mb-0">
+                                            {% for error in form.lastName.vars.errors %}
+                                                <small><strong>✗</strong> {{ error.message }}</small><br>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_label(form.email, 'Email Address') }}
+                            {{ form_widget(form.email) }}
+                            {% if form.email.vars.errors|length > 0 %}
+                                <div class="alert alert-danger py-2 mt-2 mb-0">
+                                    {% for error in form.email.vars.errors %}
+                                        <small><strong>✗</strong> {{ error.message }}</small><br>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form_label(form.telephone, 'Phone Number') }}
+                                    {{ form_widget(form.telephone) }}
+                                    {% if form.telephone.vars.errors|length > 0 %}
+                                        <div class="alert alert-danger py-2 mt-2 mb-0">
+                                            {% for error in form.telephone.vars.errors %}
+                                                <small><strong>✗</strong> {{ error.message }}</small><br>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form_label(form.adresse, 'Address') }}
+                                    {{ form_widget(form.adresse) }}
+                                    {% if form.adresse.vars.errors|length > 0 %}
+                                        <div class="alert alert-danger py-2 mt-2 mb-0">
+                                            {% for error in form.adresse.vars.errors %}
+                                                <small><strong>✗</strong> {{ error.message }}</small><br>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_label(form.bio, 'Bio') }}
+                            {{ form_widget(form.bio) }}
+                            {% if form.bio.vars.errors|length > 0 %}
+                                <div class="alert alert-danger py-2 mt-2 mb-0">
+                                    {% for error in form.bio.vars.errors %}
+                                        <small><strong>✗</strong> {{ error.message }}</small><br>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="text-muted">Tell other travelers about yourself</small>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_label(form.photo, 'Profile Photo') }}
+                            {{ form_widget(form.photo) }}
+                            {% if form.photo.vars.errors|length > 0 %}
+                                <div class="alert alert-danger py-2 mt-2 mb-0">
+                                    {% for error in form.photo.vars.errors %}
+                                        <small><strong>✗</strong> {{ error.message }}</small><br>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="text-muted">Upload a profile picture (JPG, PNG, etc.) <br>Max size: 5MB</small>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                {{ form_widget(form.save) }}
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <a href="{{ path('user_change_password') }}" class="btn btn-secondary">Change Password</a>
+                            </div>
+                        </div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Account Actions -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Security</h5>
+                            <p class="card-text">Manage your password and security settings.</p>
+                            <a href="{{ path('user_change_password') }}" class="btn btn-outline-primary">Change Password</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">My Activity</h5>
+                            <p class="card-text">View your reservations and bookings.</p>
+                            <a href="{{ path('app_reservations_voyages') }}" class="btn btn-outline-primary">View Reservations</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mt-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Favorite Hotels</h5>
+                            <p class="card-text">Open the hotels you saved for later.</p>
+                            <a href="{{ path('app_hotels_favorites') }}" class="btn btn-outline-primary">View Favorites</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mt-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">My Voyage Suggestions</h5>
+                            <p class="card-text">See the custom voyages you already suggested to the admin team.</p>
+                            <a href="{{ path('app_voyage_my_suggestions') }}" class="btn btn-outline-primary">View Suggestions</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: none;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .card-header {
+        border-radius: 10px 10px 0 0 !important;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #ddd;
+    }
+
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .btn-primary {
+        background-color: #667eea;
+        border-color: #667eea;
+        border-radius: 8px;
+    }
+
+    .btn-primary:hover {
+        background-color: #764ba2;
+        border-color: #764ba2;
+    }
+
+    .btn-outline-primary {
+        color: #667eea;
+        border-color: #667eea;
+        border-radius: 8px;
+    }
+
+    .btn-outline-primary:hover {
+        background-color: #667eea;
+        border-color: #667eea;
+        color: white;
+    }
+
+    .badge {
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 12px;
+    }
+
+    .text-end {
+        text-align: right;
+    }
+</style>
+{% endblock %}

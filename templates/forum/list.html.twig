@@ -1,0 +1,33 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Forum - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row">
+    <div class="col-12">
+      <h1>Forum de Discussion</h1>
+      <p>Échangez avec d'autres voyageurs</p>
+    </div>
+  </div>
+
+  {% if forums is empty %}
+    <div class="alert alert-info">Aucune discussion pour le moment.</div>
+  {% else %}
+    <div class="row">
+      {% for forum in forums %}
+        <div class="col-12 mb-3">
+          <div class="card">
+            <div class="card-body">
+              <h5>Discussion {{ forum.idForum }}</h5>
+              <p class="text-muted">{{ forum.dateEnvoi | date('d/m/Y H:i') }}</p>
+              <p>{{ forum.contenu }}</p>
+              <a href="{{ path('app_forum_show', {forumId: forum.idForum}) }}" class="btn btn-primary btn-sm">Voir</a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

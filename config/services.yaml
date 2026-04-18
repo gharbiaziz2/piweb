@@ -1,0 +1,26 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Symfony\Component\HttpFoundation\UriSigner:
+    arguments:
+      $secret: '%env(APP_SECRET)%'
+
+  App\Service\TranslationService:
+    arguments:
+      $translationApiUrl: '%env(TRANSLATION_API_URL)%'
+      $translationContactEmail: '%env(TRANSLATION_CONTACT_EMAIL)%'
+
+  App\Service\GoogleOAuthService:
+    arguments:
+      $clientId: '%env(GOOGLE_CLIENT_ID)%'
+      $clientSecret: '%env(GOOGLE_CLIENT_SECRET)%'
+
+  App\:
+    resource: '../src/'
+    exclude:
+      - '../src/DependencyInjection/'
+      - '../src/Entity/'
+      - '../src/Migrations/'
+      - '../src/Kernel.php'

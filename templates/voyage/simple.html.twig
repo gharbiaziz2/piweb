@@ -1,0 +1,16 @@
+<h1>Nos Voyages</h1>
+<p><strong>Total:</strong> {{ voyages | length }} voyage(s)</p>
+
+{% if voyages is empty %}
+  <p>Aucun voyage disponible</p>
+{% else %}
+  <ul>
+  {% for voyage in voyages %}
+    <li>
+      <strong>{{ voyage.typeVoyage }}</strong> - 
+      Départ: {{ voyage.dateDepart | date('d/m/Y') }} - 
+      Prix: {{ voyage.prix }} TND
+    </li>
+  {% endfor %}
+  </ul>
+{% endif %}

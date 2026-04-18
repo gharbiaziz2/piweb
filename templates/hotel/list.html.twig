@@ -1,0 +1,80 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Hôtels - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row mb-5">
+    <div class="col-12">
+      <h1 class="display-4 text-primary mb-3">Nos Hôtels Partenaires</h1>
+      <p class="lead text-muted">Séjournez dans les plus beaux hôtels de votre destination</p>
+    </div>
+  </div>
+
+  {% if hotels is empty %}
+    <div class="alert alert-info alert-lg" role="alert">
+      <i class="fas fa-info-circle"></i> Aucun hôtel disponible pour le moment.
+    </div>
+  {% else %}
+    <div class="row">
+      {% for hotel in hotels %}
+        <div class="col-12 col-md-6 col-lg-4 mb-4">
+          <div class="card h-100 shadow-sm rounded-lg border-0 hotel-card">
+            <div class="hotel-image-wrapper position-relative">
+              {% if hotel.image %}
+                <img src="{{ hotel.image }}" class="card-img-top" alt="{{ hotel.nom }}" style="height: 250px; object-fit: cover;">
+              {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 250px;">
+                  <i class="fas fa-hotel fa-3x text-muted"></i>
+                </div>
+              {% endif %}
+              <div class="position-absolute top-0 end-0 m-2">
+                <span class="badge bg-success">
+                  <i class="fas fa-star"></i> 4.5/5
+                </span>
+              </div>
+            </div>
+            
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title mb-2">{{ hotel.nom }}</h5>
+              <p class="text-muted small mb-3">
+                <i class="fas fa-map-marker-alt text-danger"></i>
+                {{ hotel.ville }}, {{ hotel.pays }}
+              </p>
+              
+              {% if hotel.description %}                <p class="card-text text-muted small mb-3">
+                  {{ hotel.description | slice(0, 100) }}...
+                </p>
+              {% endif %}
+
+              <div class="price-section mt-auto mb-3">
+                <h4 class="text-primary mb-0">
+                  {{ hotel.prixNuit | number_format(2, ',', ' ') }} TND <span class="small text-muted">/nuit</span>
+                </h4>
+              </div>
+
+              <a href="{{ path('app_hotel_show', {id: hotel.idHotel}) }}" class="btn btn-primary btn-sm rounded-pill">
+                <i class="fas fa-eye"></i> Voir détails
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  .hotel-card {
+    transition: all 0.3s ease;
+  }
+  .hotel-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15) !important;
+  }
+  .hotel-image-wrapper {
+    overflow: hidden;
+    border-radius: 0.25rem 0.25rem 0 0;
+  }
+</style>
+{% endblock %}

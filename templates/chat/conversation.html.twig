@@ -1,0 +1,101 @@
+{% extends currentUser.role == 'ADMIN' ? "admin/layout.html.twig" : "layout.html.twig" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+{% if currentUser.role == 'ADMIN' %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="card">
+      <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">{{ otherUser.firstName }} {{ otherUser.lastName }}</h6>
+        <a href="{{ path(backRoute, backRouteParams) }}" class="btn btn-outline-secondary btn-sm">Retour</a>
+      </div>
+      <div class="card-body">
+        <div class="chat-thread mb-4">
+          {% for message in messages %}
+            <div class="chat-row {{ message.sender.id == currentUser.id ? 'me' : 'other' }}">
+              <div class="chat-bubble {{ message.sender.id == currentUser.id ? 'me' : 'other' }}">
+                <div>{{ message.content|nl2br }}</div>
+                <div class="small text-muted mt-2">{{ message.createdAt|date('d/m/Y H:i') }}</div>
+              </div>
+            </div>
+          {% else %}
+            <div class="text-muted">Aucun message pour le moment.</div>
+          {% endfor %}
+        </div>
+
+        <form method="post">
+          <div class="mb-3">
+            <textarea name="content" class="form-control" rows="4" placeholder="Votre message..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Envoyer</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">{{ otherUser.firstName }} {{ otherUser.lastName }}</h1>
+    <a href="{{ path(backRoute, backRouteParams) }}" class="btn btn-outline-secondary btn-sm">Retour</a>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <div class="chat-thread mb-4">
+        {% for message in messages %}
+          <div class="chat-row {{ message.sender.id == currentUser.id ? 'me' : 'other' }}">
+            <div class="chat-bubble {{ message.sender.id == currentUser.id ? 'me' : 'other' }}">
+              <div>{{ message.content|nl2br }}</div>
+              <div class="small text-muted mt-2">{{ message.createdAt|date('d/m/Y H:i') }}</div>
+            </div>
+          </div>
+        {% else %}
+          <div class="text-muted">Aucun message pour le moment.</div>
+        {% endfor %}
+      </div>
+
+      <form method="post">
+        <div class="mb-3">
+          <textarea name="content" class="form-control" rows="4" placeholder="Votre message..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Envoyer</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<style>
+  .chat-thread {
+    max-height: 520px;
+    overflow-y: auto;
+    padding: 1rem;
+    background: #f8fafc;
+    border-radius: 16px;
+  }
+  .chat-row {
+    display: flex;
+    margin-bottom: 1rem;
+  }
+  .chat-row.me {
+    justify-content: flex-end;
+  }
+  .chat-bubble {
+    max-width: 75%;
+    padding: 0.9rem 1rem;
+    border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+  }
+  .chat-bubble.me {
+    background: #0d6efd;
+    color: #fff;
+  }
+  .chat-bubble.other {
+    background: #fff;
+    color: #1f2937;
+  }
+</style>
+{% endblock %}

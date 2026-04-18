@@ -1,0 +1,161 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Nouvelle Reservation - {{ hotel.nom }} - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_hotels_list') }}">Hotels</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_hotels_reservations', {'hotelId': hotel.idHotel}) }}">Reservations - {{ hotel.nom }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Nouvelle Reservation</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    {% for message in app.flashes('error') %}
+      <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bx bx-error-circle me-2"></i>{{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Creer une Nouvelle Reservation - {{ hotel.nom }}</h6>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ path('admin_hotels_reservation_create', {'hotelId': hotel.idHotel}) }}">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="chambre_id" class="form-label">Chambre <span class="text-danger">*</span></label>
+              <select class="form-select {% if errors.chambre|default(false) %}is-invalid{% endif %}" name="chambre_id">
+                <option value="">-- Selectionner une chambre --</option>
+                {% for chambre in hotel.chambres %}
+                  <option value="{{ chambre.idChambre }}">
+                    {{ chambre.numeroChambre }} - {{ chambre.typeChambre }} ({{ chambre.prixChambre }} DT/nuit)
+                  </option>
+                {% endfor %}
+              </select>
+              {% if errors.chambre|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.chambre }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label for="user_id" class="form-label">Client <span class="text-danger">*</span></label>
+              <select class="form-select {% if errors.user|default(false) %}is-invalid{% endif %}" name="user_id">
+                <option value="">-- Selectionner un client --</option>
+                {% for user in users %}
+                  <option value="{{ user.id }}">
+                    {{ user.firstName }} {{ user.lastName }} ({{ user.email }})
+                  </option>
+                {% endfor %}
+              </select>
+              {% if errors.user|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.user }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="date_checkin" class="form-label">Date Check-in <span class="text-danger">*</span></label>
+              <input type="datetime-local" class="form-control {% if errors.dateCheckin|default(false) %}is-invalid{% endif %}" name="date_checkin">
+              {% if errors.dateCheckin|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.dateCheckin }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label for="date_checkout" class="form-label">Date Check-out <span class="text-danger">*</span></label>
+              <input type="datetime-local" class="form-control {% if errors.dateCheckout|default(false) %}is-invalid{% endif %}" name="date_checkout">
+              {% if errors.dateCheckout|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.dateCheckout }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="prix_total" class="form-label">Prix Total (DT)</label>
+              <input type="number" step="0.01" class="form-control" id="prix_total" name="prix_total" readonly>
+              <small class="text-muted">Calcul automatique selon les nuits et la remise.</small>
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label for="statut" class="form-label">Statut <span class="text-danger">*</span></label>
+              <select class="form-select {% if errors.statut|default(false) %}is-invalid{% endif %}" name="statut">
+                <option value="">-- Selectionner un statut --</option>
+                <option value="confirmÃ©e">Confirmee</option>
+                <option value="en attente">En attente</option>
+                <option value="annulÃ©e">Annulee</option>
+              </select>
+              {% if errors.statut|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.statut }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bx bx-save me-2"></i>Creer la Reservation
+            </button>
+            <a href="{{ path('admin_hotels_reservations', {'hotelId': hotel.idHotel}) }}" class="btn btn-secondary">
+              <i class="bx bx-x me-2"></i>Annuler
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const chambreSelect = document.querySelector('select[name="chambre_id"]');
+    const checkinInput = document.querySelector('input[name="date_checkin"]');
+    const checkoutInput = document.querySelector('input[name="date_checkout"]');
+    const totalInput = document.getElementById('prix_total');
+    const chambrePrices = {
+      {% for chambre in hotel.chambres %}
+      '{{ chambre.idChambre }}': {{ chambre.prixChambre|json_encode|raw }}{% if not loop.last %},{% endif %}
+      {% endfor %}
+    };
+
+    function resolveDiscountPercentage(nights) {
+      if (nights >= 15) return 20;
+      if (nights >= 8) return 15;
+      if (nights >= 5) return 10;
+      if (nights >= 3) return 5;
+      return 0;
+    }
+
+    function updateTotal() {
+      const roomPrice = Number(chambrePrices[chambreSelect.value] || 0);
+      const checkin = checkinInput.value ? new Date(checkinInput.value) : null;
+      const checkout = checkoutInput.value ? new Date(checkoutInput.value) : null;
+
+      if (!roomPrice || !checkin || !checkout || checkout <= checkin) {
+        totalInput.value = '';
+        return;
+      }
+
+      const nights = Math.ceil((checkout - checkin) / 86400000);
+      const subtotal = nights * roomPrice;
+      const discount = resolveDiscountPercentage(nights);
+      totalInput.value = (subtotal - subtotal * discount / 100).toFixed(2);
+    }
+
+    chambreSelect.addEventListener('change', updateTotal);
+    checkinInput.addEventListener('change', updateTotal);
+    checkoutInput.addEventListener('change', updateTotal);
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Notifications Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}">Dashboard</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Notifications</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    {% for label, messages in app.flashes %}
+      {% for message in messages %}
+        <div class="alert alert-{{ label == 'success' ? 'success' : 'danger' }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endfor %}
+    {% endfor %}
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Notifications recentes</h6>
+      </div>
+      <div class="card-body">
+        {% if items is empty %}
+          <div class="text-muted">Aucune notification pour le moment.</div>
+        {% else %}
+          {% for item in items %}
+            {% set notification = item.notification %}
+            <div class="border rounded p-3 mb-3">
+              <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                  <div class="small text-muted mb-1">{{ notification.dateCreation|date('d/m/Y H:i') }}</div>
+                  <div class="font-weight-bold mb-2">{{ notification.message }}</div>
+                </div>
+                {% if item.isOffer and item.voyage and item.pricing %}
+                  <span class="badge badge-success">Offre voyage</span>
+                {% elseif item.isSuggestion %}
+                  <span class="badge badge-info">Suggestion</span>
+                {% endif %}
+              </div>
+
+              {% if item.isOffer and item.voyage and item.pricing %}
+                <div class="bg-light rounded p-3 mt-2">
+                  <div><strong>{{ item.voyage.typeVoyage }}</strong></div>
+                  <div class="small text-muted mb-2">Depart le {{ item.voyage.dateDepart|date('d/m/Y') }}</div>
+                  <div>
+                    <span class="text-muted" style="text-decoration: line-through;">{{ item.pricing.originalPrice|number_format(2, ',', ' ') }} TND</span>
+                    <span class="text-success font-weight-bold ms-2">{{ item.pricing.discountedPrice|number_format(2, ',', ' ') }} TND</span>
+                    <span class="badge badge-warning ms-2">-{{ item.pricing.discountPercent }}%</span>
+                  </div>
+                  <form method="post" action="{{ path('admin_notifications_send_offer', {'notificationId': notification.idNotification}) }}" class="mt-3">
+                    <input type="hidden" name="_token" value="{{ csrf_token('send_offer_' ~ notification.idNotification) }}">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                      Envoyer l email d offre a tous les utilisateurs
+                    </button>
+                    <a href="{{ path('admin_voyages_show', {'voyageId': item.voyage.idVoyage}) }}" class="btn btn-outline-secondary btn-sm ms-2">
+                      Voir le voyage
+                    </a>
+                  </form>
+                </div>
+              {% elseif item.isSuggestion %}
+                <div class="mt-2">
+                  <a href="{{ path('admin_voyage_suggestions_list') }}" class="btn btn-outline-info btn-sm">
+                    Ouvrir les suggestions
+                  </a>
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

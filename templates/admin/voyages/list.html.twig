@@ -1,0 +1,166 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Gestion des Voyages - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Gestion des Voyages</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    {% if app.flashes %}
+      {% for label, messages in app.flashes %}
+        {% for message in messages %}
+          <div class="alert alert-{{ label == 'success' ? 'success' : 'danger' }} alert-dismissible fade show" role="alert">
+            <strong>{{ message }}</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endfor %}
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Liste des Voyages</h6>
+        <a href="{{ path('admin_voyages_create') }}" class="btn btn-primary btn-sm">
+          <i class="bx bx-plus"></i> Ajouter un Voyage
+        </a>
+      </div>
+      
+      <!-- Filter Section -->
+      <div class="card-body border-bottom bg-light">
+        <form method="GET" class="row g-3 align-items-end">
+          <div class="col-md-4">
+            <label for="search" class="form-label">
+              <i class="bx bx-search"></i> Recherche
+            </label>
+            <input type="text" class="form-control" id="search" name="search" 
+                   placeholder="Rechercher par type..." 
+                   value="{{ search }}">
+          </div>
+          
+          <div class="col-md-3">
+            <label for="statut" class="form-label">
+              <i class="bx bx-filter"></i> Statut
+            </label>
+            <select class="form-select" id="statut" name="statut">
+              <option value="">Tous les Statuts</option>
+              {% for s in statuts %}
+                <option value="{{ s }}" {% if statut == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          
+          <div class="col-md-3">
+            <label for="sort" class="form-label">
+              <i class="bx bx-sort"></i> Tri
+            </label>
+            <select class="form-select" id="sort" name="sort">
+              <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Plus Récent</option>
+              <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Plus Ancien</option>
+            </select>
+          </div>
+          
+          <div class="col-md-2">
+            <button type="submit" class="btn btn-info btn-sm w-100">
+              <i class="bx bx-search-alt-2"></i> Filtrer
+            </button>
+            <a href="{{ path('admin_voyages_list') }}" class="btn btn-secondary btn-sm w-100 mt-2">
+              <i class="bx bx-reset"></i> Réinitialiser
+            </a>
+          </div>
+        </form>
+      </div>
+      
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>Type de Voyage</th>
+              <th>Date Départ</th>
+              <th>Date Retour</th>
+              <th>Prix (TND)</th>
+              <th>Places</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if voyages is empty %}
+              <tr>
+                <td colspan="7" class="text-center py-4 text-muted">
+                  <i class="bx bx-inbox"></i> Aucun voyage trouvé. 
+                  {% if search or statut %}
+                    <a href="{{ path('admin_voyages_list') }}" class="text-primary">Réinitialiser les filtres</a>
+                  {% else %}
+                    <a href="{{ path('admin_voyages_create') }}" class="text-primary">Créer un nouveau voyage</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              {% for voyage in voyages %}
+                {% set pricing = attribute(voyagePricing, voyage.idVoyage) %}
+                <tr>
+                  <td>
+                    <strong>{{ voyage.typeVoyage }}</strong>
+                  </td>
+                  <td>{{ voyage.dateDepart | date('d/m/Y') }}</td>
+                  <td>{{ voyage.dateRetour | date('d/m/Y') }}</td>
+                  <td>
+                    {% if pricing.hasDiscount %}
+                      <div class="text-muted small" style="text-decoration: line-through;">{{ pricing.originalPrice | number_format(2, ',', ' ') }}</div>
+                      <div class="font-weight-bold text-success">{{ pricing.discountedPrice | number_format(2, ',', ' ') }}</div>
+                      <span class="badge bg-warning text-dark">-{{ pricing.discountPercent }}%</span>
+                    {% else %}
+                      {{ pricing.discountedPrice | number_format(2, ',', ' ') }}
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span class="badge bg-info">{{ voyage.placesDisponibles }}</span>
+                  </td>
+                  <td>
+                    <span class="badge {% if voyage.statut == 'visible' %}bg-success{% else %}bg-secondary{% endif %}">
+                      {{ voyage.statut }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="btn-group" role="group">
+                      <a href="{{ path('admin_voyages_show', {'voyageId': voyage.idVoyage}) }}" class="btn btn-outline-info btn-sm" title="View">
+                        View
+                      </a>
+                      <a href="{{ path('admin_voyages_edit', {'voyageId': voyage.idVoyage}) }}" class="btn btn-outline-warning btn-sm" title="Edit">
+                        Edit
+                      </a>
+                      <a href="{{ path('admin_voyage_reservations', {'voyageId': voyage.idVoyage}) }}" class="btn btn-outline-success btn-sm" title="Reservations">
+                        Reservations
+                      </a>
+                      <a href="{{ path('admin_voyage_programmes', {'voyageId': voyage.idVoyage}) }}" class="btn btn-outline-primary btn-sm" title="Programs">
+                        Programs
+                      </a>
+                      <form method="POST" action="{{ path('admin_voyages_delete', {'voyageId': voyage.idVoyage}) }}" style="display: inline;" onsubmit="return confirm('Are you sure?');">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ voyage.idVoyage) }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete">
+                          Delete
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

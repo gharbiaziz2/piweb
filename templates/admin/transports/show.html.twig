@@ -1,0 +1,187 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Transport Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="page-head">
+    <h1 class="page-title">Transport Details</h1>
+    <ol class="breadcrumb">
+      <li><a href="{{ path('admin_dashboard') }}">Dashboard</a></li>
+      <li><a href="{{ path('admin_transports_list') }}">Transports</a></li>
+      <li class="active">Details</li>
+    </ol>
+  </div>
+
+  <div class="page-body">
+    <!-- Flash Messages -->
+    {% for type, messages in app.flashes %}
+      {% for message in messages %}
+        <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade in" role="alert">
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endfor %}
+
+    <div class="row">
+      <!-- Transport Information Card -->
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-head">
+            <header>
+              {{ transport.compagnie }}
+              {% if transport.typeTransport == 'AVION' %}
+                <span class="label label-info float-right"><i class="zmdi zmdi-airplane"></i> Airplane</span>
+              {% elseif transport.typeTransport == 'TRAIN' %}
+                <span class="label label-warning float-right"><i class="zmdi zmdi-train"></i> Train</span>
+              {% elseif transport.typeTransport == 'BUS' %}
+                <span class="label label-success float-right"><i class="zmdi zmdi-directions-bus"></i> Bus</span>
+              {% elseif transport.typeTransport == 'BATEAU' %}
+                <span class="label label-primary float-right"><i class="zmdi zmdi-oil"></i> Boat</span>
+              {% else %}
+                <span class="label label-default float-right"><i class="zmdi zmdi-car"></i> Car</span>
+              {% endif %}
+            </header>
+          </div>
+
+          <div class="card-body">
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <p><strong>Transport ID:</strong> #{{ transport.idTransport }}</p>
+                <p><strong>Company:</strong> {{ transport.compagnie }}</p>
+                <p><strong>Type:</strong> {{ transport.typeTransport }}</p>
+              </div>
+              <div class="col-md-6">
+                <p><strong>Price:</strong> <span class="text-success">{{ transport.prix | number_format(2, ',', ' ') }} TND</span></p>
+                <p><strong>Available Places:</strong> 
+                  {% if transport.nbrPlaces > 0 %}
+                    <span class="label label-success">{{ transport.nbrPlaces }}</span>
+                  {% else %}
+                    <span class="label label-danger">0</span>
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+
+            <hr>
+
+            <h5>Route Information</h5>
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <p><strong>From:</strong> {{ transport.paysDepart }}</p>
+                <p><strong>Departure Date:</strong> {{ transport.dateDepart|date('d/m/Y') }}</p>
+              </div>
+              <div class="col-md-6">
+                <p><strong>To:</strong> {{ transport.paysArrivee }}</p>
+                <p><strong>Return Date:</strong> {{ transport.dateRetour|date('d/m/Y') }}</p>
+              </div>
+            </div>
+
+            <hr>
+
+            <h5>Associated Voyage</h5>
+            <div class="row">
+              <div class="col-md-12">
+                <p>
+                  <strong>Type:</strong> {{ transport.voyage.typeVoyage }}<br>
+                  <strong>ID:</strong> #{{ transport.voyage.idVoyage }}<br>
+                  <a href="{{ path('admin_voyages_show', {'voyageId': transport.voyage.idVoyage}) }}" class="btn btn-sm btn-primary">
+                    <i class="zmdi zmdi-eye"></i> View Voyage
+                  </a>
+                </p>
+              </div>
+            </div>
+
+            <hr>
+
+            <!-- Action Buttons -->
+            <div class="btn-group">
+              <a href="{{ path('admin_transports_edit', {'id': transport.idTransport}) }}" class="btn btn-warning">
+                <i class="zmdi zmdi-edit"></i> Edit
+              </a>
+              <form method="POST" action="{{ path('admin_transports_delete', {'id': transport.idTransport}) }}" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this transport?');">
+                <button type="submit" class="btn btn-danger">
+                  <i class="zmdi zmdi-delete"></i> Delete
+                </button>
+              </form>
+              <a href="{{ path('admin_transports_list') }}" class="btn btn-default">
+                <i class="zmdi zmdi-arrow-left"></i> Back to List
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reservations Card -->
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-head">
+            <header>Reservations ({{ reservations|length }})</header>
+          </div>
+          
+          <div class="card-body">
+            {% if reservations|length > 0 %}
+              <div class="table-responsive">
+                <table class="table table-striped table-sm">
+                  <thead>
+                    <tr class="bg-light">
+                      <th>Reservation ID</th>
+                      <th>User</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th>Price</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for reservation in reservations %}
+                      <tr>
+                        <td><small>#{{ reservation.idReservationTransport }}</small></td>
+                        <td><small>{{ reservation.user.firstName }} {{ reservation.user.lastName }}</small></td>
+                        <td><small>{{ reservation.dateReservation|date('d/m/Y H:i') }}</small></td>
+                        <td>
+                          {% if reservation.statut == 'EN_ATTENTE' %}
+                            <span class="label label-warning">En Attente</span>
+                          {% elseif reservation.statut == 'CONFIRMEE' %}
+                            <span class="label label-success">Confirmée</span>
+                          {% else %}
+                            <span class="label label-danger">Annulée</span>
+                          {% endif %}
+                        </td>
+                        <td><small><strong>{{ reservation.prixTotal | number_format(2, ',', ' ') }} TND</strong></small></td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Reservation Statistics -->
+              <hr>
+              <div class="alert alert-info">
+                <p class="mb-0">
+                  <strong>Total Reservations:</strong> {{ reservations|length }}<br>
+                  <strong>Total Revenue:</strong> 
+                  <span class="text-success">
+                    {% set totalRevenue = 0 %}
+                    {% for reservation in reservations %}
+                      {% set totalRevenue = totalRevenue + reservation.prixTotal %}
+                    {% endfor %}
+                    {{ totalRevenue|round(2) }} TND
+                  </span>
+                </p>
+              </div>
+            {% else %}
+              <div class="alert alert-info text-center">
+                <i class="zmdi zmdi-info"></i>
+                <p class="mb-0">No reservations yet for this transport.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

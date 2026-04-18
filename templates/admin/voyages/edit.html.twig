@@ -1,0 +1,167 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Modifier un Voyage - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_voyages_list') }}">Gestion des Voyages</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Modifier un Voyage</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Modifier - {% if voyage is defined and voyage %}{{ voyage.typeVoyage | default('Voyage') }}{% else %}Voyage{% endif %}</h6>
+      </div>
+      <div class="card-body">
+        <form method="POST" enctype="multipart/form-data">
+          {% if errors %}
+            <div class="alert alert-danger" role="alert">
+              <h6>Erreurs de Validation:</h6>
+              <ul class="mb-0">
+                {% for field, message in errors %}
+                  <li><strong>{{ field }}:</strong> {{ message }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="type_voyage" class="form-label">Type de Voyage *</label>
+              {% if voyage is defined and voyage %}
+                <input type="text" class="form-control {% if errors.typeVoyage|default(false) %}is-invalid{% endif %}" id="type_voyage" name="type_voyage" 
+                  value="{{ voyage.type_voyage ?? '' }}">
+              {% else %}
+                <input type="text" class="form-control" id="type_voyage" name="type_voyage" 
+                  value="">
+              {% endif %}
+              {% if errors.typeVoyage|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.typeVoyage }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="statut" class="form-label">Statut *</label>
+              <select class="form-select {% if errors.statut|default(false) %}is-invalid{% endif %}" id="statut" name="statut">
+                <option value="visible" {% if voyage is defined and voyage and voyage.statut == 'visible' %}selected{% endif %}>Visible</option>
+                <option value="hidden" {% if voyage is defined and voyage and voyage.statut == 'hidden' %}selected{% endif %}>Masqué</option>
+              </select>
+              {% if errors.statut|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.statut }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="dateDepart" class="form-label">Date de Départ *</label>
+              {% if voyage is defined and voyage and voyage.dateDepart %}
+                <input type="date" class="form-control {% if errors.dateDepart|default(false) %}is-invalid{% endif %}" id="dateDepart" name="dateDepart"
+                  value="{{ voyage.dateDepart | date('Y-m-d') }}">
+              {% else %}
+                <input type="date" class="form-control" id="dateDepart" name="dateDepart"
+                  value="">
+              {% endif %}
+              {% if errors.dateDepart|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.dateDepart }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="dateRetour" class="form-label">Date de Retour *</label>
+              {% if voyage is defined and voyage and voyage.dateRetour %}
+                <input type="date" class="form-control {% if errors.dateRetour|default(false) %}is-invalid{% endif %}" id="dateRetour" name="dateRetour"
+                  value="{{ voyage.dateRetour | date('Y-m-d') }}">
+              {% else %}
+                <input type="date" class="form-control" id="dateRetour" name="dateRetour"
+                  value="">
+              {% endif %}
+              {% if errors.dateRetour|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.dateRetour }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="prix" class="form-label">Prix (TND) *</label>
+              {% if voyage is defined and voyage %}
+                <input type="number" class="form-control {% if errors.prix|default(false) %}is-invalid{% endif %}" id="prix" name="prix"
+                  value="{{ voyage.prix ?? '' }}" step="0.01" min="0">
+              {% else %}
+                <input type="number" class="form-control" id="prix" name="prix"
+                  value="" step="0.01" min="0">
+              {% endif %}
+              {% if errors.prix|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.prix }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="placesDisponibles" class="form-label">Places Disponibles *</label>
+              {% if voyage is defined and voyage %}
+                <input type="number" class="form-control {% if errors.placesDisponibles|default(false) %}is-invalid{% endif %}" id="placesDisponibles" name="placesDisponibles"
+                  value="{{ voyage.placesDisponibles ?? '' }}" min="0" max="10000">
+              {% else %}
+                <input type="number" class="form-control" id="placesDisponibles" name="placesDisponibles"
+                  value="" min="0" max="10000">
+              {% endif %}
+              {% if errors.placesDisponibles|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.placesDisponibles }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="image" class="form-label">Image du Voyage</label>
+            {% if voyage is defined and voyage and voyage.image %}
+              <div class="mb-2">
+                <small class="text-muted d-block">Image actuelle:</small>
+                <img src="{{ voyage.image }}" alt="Voyage image" style="max-width: 200px; max-height: 150px;">
+              </div>
+            {% endif %}
+            <input type="file" class="form-control" id="image" name="image" accept="image/*">
+            <small class="text-muted">Sélectionnez une nouvelle image pour remplacer l'actuelle (JPG, PNG, etc.)</small>
+          </div>
+
+          <div class="mb-3">
+            <label for="destinations" class="form-label">Destinations</label>
+            <select multiple class="form-select {% if errors.destinations|default(false) %}is-invalid{% endif %}" id="destinations" name="destinations[]">
+              {% if destinations is defined and destinations %}
+                {% for destination in destinations %}
+                  <option value="{{ destination.idDestination }}" 
+                    {% if voyage is defined and voyage and voyage.destinations %}
+                      {% if destination in voyage.destinations %}selected{% endif %}
+                    {% endif %}>
+                    {{ destination.paysDepart }} → {{ destination.paysArrivee }}
+                  </option>
+                {% endfor %}
+              {% endif %}
+            </select>
+            {% if errors.destinations|default(false) %}
+              <div class="invalid-feedback d-block">{{ errors.destinations }}</div>
+            {% endif %}
+            <small class="text-muted">Sélectionnez les destinations associées à ce voyage (Ctrl+Clic pour plusieurs)</small>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bx bx-save"></i> Mettre à jour
+            </button>
+            <a href="{{ path('admin_voyages_list') }}" class="btn btn-secondary">
+              <i class="bx bx-x"></i> Annuler
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

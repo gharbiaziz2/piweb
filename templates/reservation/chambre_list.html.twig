@@ -1,0 +1,130 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Mes Réservations d'Hôtel{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row">
+    <div class="col-12 mb-4">
+      <h1 class="display-4 text-primary">Mes Réservations d'Hôtel</h1>
+      <p class="text-muted">Gérez vos réservations de chambres d'hôtel</p>
+    </div>
+  </div>
+
+  {% if reservations|length > 0 %}
+    <div class="row">
+      {% for reservation in reservations %}
+        <div class="col-lg-6 mb-4">
+          <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+              <div>
+                <h5 class="mb-0">{{ reservation.chambre.hotel.nom }}</h5>
+                <small>{{ reservation.chambre.hotel.ville }}, {{ reservation.chambre.hotel.pays }}</small>
+              </div>
+              <span class="badge bg-light text-primary">{{ reservation.statut|upper }}</span>
+            </div>
+
+            <div class="card-body">
+              <!-- Room Details -->
+              <div class="mb-3">
+                <h6 class="text-secondary mb-2">
+                  <i class="fas fa-door-open me-2"></i>Chambre {{ reservation.chambre.numeroChambre }}
+                </h6>
+                <p class="mb-2">
+                  <strong>Type:</strong> {{ reservation.chambre.typeChambre }}
+                </p>
+                <p class="mb-2">
+                  <strong>Description:</strong><br>
+                  <small>{{ reservation.chambre.description }}</small>
+                </p>
+              </div>
+
+              <!-- Reservation Dates -->
+              <div class="mb-3">
+                <h6 class="text-secondary mb-2">
+                  <i class="fas fa-calendar-alt me-2"></i>Dates de Séjour
+                </h6>
+                <div class="alert alert-light mb-0">
+                  <p class="mb-1">
+                    <strong>Arrivée:</strong> {{ reservation.dateCheckin|date('d/m/Y') }}
+                  </p>
+                  <p class="mb-0">
+                    <strong>Départ:</strong> {{ reservation.dateCheckout|date('d/m/Y') }}
+                  </p>
+                  <hr class="my-2">
+                  <p class="mb-0 text-center">
+                    <strong class="text-success">{{ (reservation.dateCheckout|date('U') - reservation.dateCheckin|date('U')) / 86400 }} nuit(s)</strong>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Pricing -->
+              <div class="mb-3">
+                <h6 class="text-secondary mb-2">
+                  <i class="fas fa-money-bill-wave me-2"></i>Tarif
+                </h6>
+                <div class="d-flex justify-content-between align-items-center">
+                  <span>Prix par nuit:</span>
+                  <strong>{{ reservation.chambre.prixChambre }} DT</strong>
+                </div>
+                {% set nights = (reservation.dateCheckout|date('U') - reservation.dateCheckin|date('U')) / 86400 %}
+                {% set subtotal = nights * reservation.chambre.prixChambre %}
+                {% set discountAmount = subtotal * reservation.discount / 100 %}
+                <div class="d-flex justify-content-between align-items-center">
+                  <span>Remise:</span>
+                  <strong class="text-success">{{ reservation.discount|number_format(2, ',', ' ') }}% (-{{ discountAmount|number_format(2, ',', ' ') }} DT)</strong>
+                </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="text-success">
+                    <strong>Prix Total:</strong>
+                  </span>
+                  <strong class="text-success h5">{{ reservation.prixTotal|number_format(2, ',', ' ') }} DT</strong>
+                </div>
+              </div>
+
+              <!-- Reservation Info -->
+              <div class="mb-3">
+                <small class="text-muted d-block">
+                  <i class="fas fa-clock me-1"></i>Réservée le: {{ reservation.dateReservation|date('d/m/Y à H:i') }}
+                </small>
+              </div>
+            </div>
+
+            <div class="card-footer bg-light">
+              <div class="d-flex gap-2">
+                <a href="{{ path('app_hotels_show', {'hotelId': reservation.chambre.hotel.idHotel}) }}" class="btn btn-sm btn-outline-primary flex-grow-1">
+                  <i class="fas fa-eye me-1"></i>Voir l'Hôtel
+                </a>
+                {% if reservation.statut == 'confirmée' %}
+                  <form method="POST" action="{{ path('app_reservation_chambre_cancel', {'id': reservation.idReservationChambre}) }}" style="flex-grow: 1; display: flex;" onsubmit="return confirm('Êtes-vous sûr de vouloir annuler cette réservation?');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ reservation.idReservationChambre) }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger flex-grow-1">
+                      <i class="fas fa-times me-1"></i>Annuler
+                    </button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="row">
+      <div class="col-lg-8 mx-auto">
+        <div class="card shadow-sm border-0 text-center py-5">
+          <div class="card-body">
+            <i class="fas fa-inbox text-muted mb-3" style="font-size: 3rem;"></i>
+            <h4 class="text-secondary mb-2">Aucune Réservation</h4>
+            <p class="text-muted mb-4">Vous n'avez pas encore réservé de chambre d'hôtel.</p>
+            <a href="{{ path('app_hotels_list') }}" class="btn btn-primary">
+              <i class="fas fa-search me-2"></i>Parcourir les Hôtels
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

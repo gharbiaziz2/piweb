@@ -1,0 +1,178 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Sign Up - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container mt-5 pt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-body p-5">
+                    <h2 class="card-title text-center mb-4">Sign Up</h2>
+
+                    {% if app.flashes('error') %}
+                        {% for message in app.flashes('error') %}
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <strong>Error:</strong> {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if app.flashes('success') %}
+                        {% for message in app.flashes('success') %}
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                <strong>Success:</strong> {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    {{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+                        <div class="mb-3">
+                            {{ form_label(form.firstName, 'First Name') }}
+                            {{ form_widget(form.firstName) }}
+                            {% if form.firstName.vars.errors|length > 0 %}
+                                <div class="alert alert-danger py-2 mt-2 mb-0">
+                                    {% for error in form.firstName.vars.errors %}
+                                        <small><strong>✗</strong> {{ error.message }}</small><br>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_label(form.lastName, 'Last Name') }}
+                            {{ form_widget(form.lastName) }}
+                            {% if form.lastName.vars.errors|length > 0 %}
+                                <div class="alert alert-danger py-2 mt-2 mb-0">
+                                    {% for error in form.lastName.vars.errors %}
+                                        <small><strong>✗</strong> {{ error.message }}</small><br>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_label(form.email, 'Email Address') }}
+                            {{ form_widget(form.email) }}
+                            {% if form.email.vars.errors|length > 0 %}
+                                <div class="alert alert-danger py-2 mt-2 mb-0">
+                                    {% for error in form.email.vars.errors %}
+                                        <small><strong>✗</strong> {{ error.message }}</small><br>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="text-muted">We'll never share your email with anyone else.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_label(form.password, 'Password') }}
+                            {{ form_widget(form.password) }}
+                            {% if form.password.vars.errors|length > 0 %}
+                                <div class="alert alert-danger py-2 mt-2 mb-0">
+                                    {% for error in form.password.vars.errors %}
+                                        <small><strong>✗</strong> {{ error.message }}</small><br>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="text-muted">Minimum 6 characters required.</small>
+                        </div>
+
+                        {{ form_widget(form.register) }}
+                    {{ form_end(form) }}
+
+                    <div class="text-center my-3 text-muted">or</div>
+
+                    <a href="{{ path('auth_google_start') }}" class="btn btn-outline-dark w-100 d-flex align-items-center justify-content-center google-auth-btn">
+                        <span class="google-mark">G</span>
+                        Sign up with Google
+                    </a>
+
+                    <hr class="my-4" />
+
+                    <p class="text-center mb-0">
+                        Already have an account? 
+                        <a href="{{ path('auth_login') }}" class="text-decoration-none">Login here</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+    }
+
+    .card {
+        border: none;
+        border-radius: 15px;
+    }
+
+    .card-body {
+        background-color: #fff;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #ddd;
+        padding: 10px 15px;
+    }
+
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .form-control.is-invalid {
+        border-color: #dc3545;
+    }
+
+    .form-control.is-invalid:focus {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+    }
+
+    .btn-primary {
+        background-color: #667eea;
+        border-color: #667eea;
+        border-radius: 8px;
+        font-weight: 600;
+        padding: 10px;
+    }
+
+    .btn-primary:hover {
+        background-color: #764ba2;
+        border-color: #764ba2;
+    }
+
+    .google-auth-btn {
+        border-radius: 8px;
+        padding: 10px;
+        font-weight: 600;
+        gap: 10px;
+    }
+
+    .google-mark {
+        display: inline-flex;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #fff;
+        color: #4285f4;
+        border: 1px solid #dadce0;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+    }
+
+    .text-danger {
+        color: #dc3545 !important;
+    }
+</style>
+{% endblock %}

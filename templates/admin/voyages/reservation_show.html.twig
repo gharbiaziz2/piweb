@@ -1,0 +1,152 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Détails Réservation #{{ reservation.idReservationVoyage }} - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_reservations_all') }}">Réservations</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Réservation #{{ reservation.idReservationVoyage }}</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-md-8">
+        <div class="card mb-3">
+          <div class="card-header py-3">
+            <h6 class="mb-0">Informations Client</h6>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-6">
+                <p class="text-muted mb-1">Nom Complet</p>
+                <p class="h6">{{ reservation.user.firstName }} {{ reservation.user.lastName }}</p>
+              </div>
+              <div class="col-md-6">
+                <p class="text-muted mb-1">Email</p>
+                <p class="h6">
+                  <a href="mailto:{{ reservation.user.email }}">{{ reservation.user.email }}</a>
+                </p>
+              </div>
+            </div>
+            {% if reservation.user.telephone %}
+              <div class="row">
+                <div class="col-md-6">
+                  <p class="text-muted mb-1">Téléphone</p>
+                  <p class="h6">{{ reservation.user.telephone }}</p>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-header py-3">
+            <h6 class="mb-0">Informations Voyage</h6>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-6">
+                <p class="text-muted mb-1">Type de Voyage</p>
+                <p class="h6">{{ reservation.voyage.typeVoyage }}</p>
+              </div>
+              <div class="col-md-6">
+                <p class="text-muted mb-1">Statut</p>
+                <p class="h6">
+                  <span class="badge {% if reservation.voyage.statut == 'visible' %}bg-success{% else %}bg-warning{% endif %}">
+                    {{ reservation.voyage.statut }}
+                  </span>
+                </p>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-6">
+                <p class="text-muted mb-1">Date Départ</p>
+                <p class="h6">{{ reservation.voyage.dateDepart | date('d/m/Y') }}</p>
+              </div>
+              <div class="col-md-6">
+                <p class="text-muted mb-1">Date Retour</p>
+                <p class="h6">{{ reservation.voyage.dateRetour | date('d/m/Y') }}</p>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-6">
+                <p class="text-muted mb-1">Prix par Personne (TND)</p>
+                <p class="h6">{{ reservation.voyage.prix | number_format(2, ',', ' ') }}</p>
+              </div>
+              <div class="col-md-6">
+                <p class="text-muted mb-1">Places Disponibles</p>
+                <p class="h6"><span class="badge bg-info">{{ reservation.voyage.placesDisponibles }}</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card mb-3">
+          <div class="card-header py-3">
+            <h6 class="mb-0">Détails Réservation</h6>
+          </div>
+          <div class="card-body">
+            <p class="text-muted mb-1">Référence</p>
+            <p class="h6 mb-3">#{{ reservation.idReservationVoyage }}</p>
+
+            <p class="text-muted mb-1">Date de Réservation</p>
+            <p class="h6 mb-3">{{ reservation.dateReservation | date('d/m/Y H:i') }}</p>
+
+            <p class="text-muted mb-1">Montant Total (TND)</p>
+            <p class="h3 mb-3 text-primary">{{ reservation.getMontantTotal() | number_format(2, ',', ' ') }}</p>
+
+            <p class="text-muted mb-1">Statut</p>
+            <p class="mb-3">
+              {% set statut_map = {'EN_ATTENTE': 'warning', 'CONFIRMEE': 'success', 'ANNULEE': 'danger'} %}
+              <span class="badge bg-{{ statut_map[reservation.statut] }} fs-6">
+                {{ reservation.statut }}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header py-3">
+            <h6 class="mb-0">Actions</h6>
+          </div>
+          <div class="card-body">
+            <div class="d-grid gap-2">
+              <a href="{{ path('admin_voyage_reservation_edit', {'reservationId': reservation.idReservationVoyage}) }}" class="btn btn-warning">
+                <i class="bx bx-edit"></i> Modifier
+              </a>
+              {% if reservation.statut == 'EN_ATTENTE' %}
+                <form method="POST" action="{{ path('admin_voyage_reservation_confirm', {'reservationId': reservation.idReservationVoyage}) }}" onsubmit="return confirm('Confirmer cette réservation?');">
+                  <input type="hidden" name="_token" value="{{ csrf_token('confirm' ~ reservation.idReservationVoyage) }}">
+                  <button type="submit" class="btn btn-success w-100">
+                    <i class="bx bx-check"></i> Confirmer
+                  </button>
+                </form>
+              {% endif %}
+              <form method="POST" action="{{ path('admin_voyage_reservation_delete', {'reservationId': reservation.idReservationVoyage}) }}" onsubmit="return confirm('Supprimer cette réservation?');">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ reservation.idReservationVoyage) }}">
+                <button type="submit" class="btn btn-danger w-100">
+                  <i class="bx bx-trash"></i> Supprimer
+                </button>
+              </form>
+              <a href="{{ path('admin_reservations_all') }}" class="btn btn-secondary">
+                <i class="bx bx-arrow-back"></i> Retour
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

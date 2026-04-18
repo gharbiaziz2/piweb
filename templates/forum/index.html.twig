@@ -1,0 +1,124 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Forum - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2">Community Forum</h1>
+                    <p class="text-muted">Discuss your travel experiences and connect with other travelers</p>
+                </div>
+                <div>
+                    <a href="{{ path('app_forum_new') }}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> New Post
+                    </a>
+                </div>
+            </div>
+
+            {% if app.flashes('success') %}
+                {% for message in app.flashes('success') %}
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <strong>✓ Success!</strong> {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if app.flashes('error') %}
+                {% for message in app.flashes('error') %}
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <strong>✘ Error!</strong> {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+
+    {% if recentForums|length > 0 %}
+        <div class="row">
+            <div class="col-lg-12">
+                <h3 class="mb-4">Recent Discussions</h3>
+            </div>
+            {% for forum in recentForums %}
+                <div class="col-lg-12 mb-3">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <a href="{{ path('app_forum_show', {forumId: forum.idForum}) }}" class="card-title h5 text-decoration-none">
+                                        {{ forum.contenu|slice(0, 100) }}{% if forum.contenu|length > 100 %}...{% endif %}
+                                    </a>
+                                    <p class="card-text text-muted small">
+                                        <i class="fas fa-clock"></i> {{ forum.dateEnvoi|date('M d, Y H:i') }}
+                                    </p>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-primary me-2">
+                                        <i class="fas fa-comments"></i> {{ forum.comments|length }} Comments
+                                    </span>
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-thumbs-up"></i> {{ forum.likeCount }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <a href="{{ path('app_forum_show', {forumId: forum.idForum}) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i> View & Comment
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> No forum posts available yet.
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Create Forum Post Modal -->
+<div class="modal fade" id="createForumModal" tabindex="-1" aria-labelledby="createForumModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createForumModalLabel">Create Forum Post</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="voyageSelectionForm">
+                    <div class="mb-3">
+                        <label for="voyageSelect" class="form-label">Select a Trip</label>
+                        <input type="number" class="form-control" id="voyageSelect" placeholder="Enter trip ID" required>
+                        <small class="text-muted">Enter the trip ID or select from your reservations</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="redirectToCreateForum()">Continue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function redirectToCreateForum() {
+    const voyageId = document.getElementById('voyageSelect').value;
+    if (!voyageId) {
+        alert('Please enter a trip ID');
+        return;
+    }
+    window.location.href = '/forum/create/' + encodeURIComponent(voyageId);
+}
+</script>
+{% endblock %}

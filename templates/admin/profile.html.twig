@@ -1,0 +1,150 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}User Profile - Dashtreme Admin{% endblock %}
+
+{% block content %}
+<!--breadcrumb-->
+<div class="page-breadcrumb d-none d-lg-flex">
+  <div class="breadcrumb-trail align-items-center">
+    <h1>User Profile</h1>
+  </div>
+</div>
+<!--end breadcrumb-->
+
+{% for message in app.flashes('success') %}
+  <div class="alert alert-success alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+{% endfor %}
+
+{% for message in app.flashes('error') %}
+  <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+{% endfor %}
+
+<div class="row">
+  <div class="col-12 col-lg-4">
+    <div class="card radius-15 border-0">
+      <div class="card-body text-center">
+        <div class="mb-3">
+          <img src="{{ asset('admin-assets/images/avatars/avatar-1.png') }}" class="rounded-circle shadow" width="120" alt="Profile">
+        </div>
+        <h5 class="card-title mb-0">{{ user.firstName }} {{ user.lastName }}</h5>
+        <p class="text-muted mb-2">Admin</p>
+        <p class="text-muted">{{ user.email }}</p>
+        
+        <div class="d-grid gap-2 mt-4">
+          <a href="#edit-form" class="btn btn-primary btn-sm radius-15">Edit Profile</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-8">
+    <div class="card radius-15 border-0">
+      <div class="card-header border-bottom">
+        <h5 class="card-title">Account Information</h5>
+      </div>
+      <div class="card-body">
+        {{ form_start(form) }}
+          <div class="row">
+            <div class="col-12 col-md-6 mb-3">
+              {{ form_label(form.firstName) }}
+              {{ form_widget(form.firstName) }}
+              {% if form.firstName.vars.errors|length > 0 %}
+                <div class="alert alert-danger mt-2">
+                  {% for error in form.firstName.vars.errors %}
+                    <div>{{ error.message }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+              {{ form_label(form.lastName) }}
+              {{ form_widget(form.lastName) }}
+              {% if form.lastName.vars.errors|length > 0 %}
+                <div class="alert alert-danger mt-2">
+                  {% for error in form.lastName.vars.errors %}
+                    <div>{{ error.message }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            {{ form_label(form.email) }}
+            {{ form_widget(form.email) }}
+            {% if form.email.vars.errors|length > 0 %}
+              <div class="alert alert-danger mt-2">
+                {% for error in form.email.vars.errors %}
+                  <div>{{ error.message }}</div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            {{ form_label(form.telephone) }}
+            {{ form_widget(form.telephone) }}
+            {% if form.telephone.vars.errors|length > 0 %}
+              <div class="alert alert-danger mt-2">
+                {% for error in form.telephone.vars.errors %}
+                  <div>{{ error.message }}</div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            {{ form_label(form.adresse) }}
+            {{ form_widget(form.adresse) }}
+            {% if form.adresse.vars.errors|length > 0 %}
+              <div class="alert alert-danger mt-2">
+                {% for error in form.adresse.vars.errors %}
+                  <div>{{ error.message }}</div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="d-grid gap-2 mt-4">
+            {{ form_widget(form.save) }}
+          </div>
+        {{ form_end(form) }}
+      </div>
+    </div>
+
+    <div class="card radius-15 border-0 mt-3">
+      <div class="card-header border-bottom">
+        <h5 class="card-title">Recent Activity</h5>
+      </div>
+      <div class="card-body">
+        <div class="timeline">
+          <div class="timeline-item pb-3 border-bottom">
+            <div class="timeline-date">
+              <small class="text-muted">{{ "now"|date("m/d/Y") }}</small>
+            </div>
+            <p class="mb-0">Logged in from the admin panel</p>
+          </div>
+          <div class="timeline-item pb-3 border-bottom">
+            <div class="timeline-date">
+              <small class="text-muted">{{ "now - 1 day"|date("m/d/Y") }}</small>
+            </div>
+            <p class="mb-0">Updated profile information</p>
+          </div>
+          <div class="timeline-item pb-3">
+            <div class="timeline-date">
+              <small class="text-muted">{{ "now - 2 days"|date("m/d/Y") }}</small>
+            </div>
+            <p class="mb-0">Changed password</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!--end row-->
+{% endblock %}

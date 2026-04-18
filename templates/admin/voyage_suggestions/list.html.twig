@@ -1,0 +1,79 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Suggestions de Voyage - Admin{% endblock %}
+
+{% block content %}
+<div class="page-breadcrumb d-none d-lg-flex">
+  <div class="breadcrumb-trail align-items-center">
+    <h1>Suggestions de Voyage</h1>
+  </div>
+</div>
+
+{% for type, messages in app.flashes %}
+  {% for message in messages %}
+    <div class="alert alert-{{ type == 'error' ? 'danger' : type }} border-0">
+      {{ message }}
+    </div>
+  {% endfor %}
+{% endfor %}
+
+<div class="card radius-15 border-0">
+  <div class="card-header border-bottom">
+    <h5 class="mb-0">Demandes envoyees par les utilisateurs</h5>
+  </div>
+  <div class="card-body">
+    {% if suggestions is empty %}
+      <div class="alert alert-info mb-0">Aucune suggestion de voyage pour le moment.</div>
+    {% else %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Destination</th>
+              <th>Ville de depart</th>
+              <th>Date souhaitee</th>
+              <th>Budget</th>
+              <th>Message</th>
+              <th>Statut</th>
+              <th>Envoyee le</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for suggestion in suggestions %}
+              <tr>
+                <td>
+                  <strong>{{ suggestion.fullName }}</strong><br>
+                  <small class="text-muted">{{ suggestion.email }}</small>
+                </td>
+                <td>{{ suggestion.destination }}</td>
+                <td>{{ suggestion.departureCity ?: '-' }}</td>
+                <td>{{ suggestion.desiredDate ? suggestion.desiredDate|date('d/m/Y') : '-' }}</td>
+                <td>{{ suggestion.budget ? suggestion.budget|number_format(2, '.', ',') ~ ' TND' : '-' }}</td>
+                <td style="min-width: 240px;">{{ suggestion.message }}</td>
+                <td>
+                  <span class="badge {% if suggestion.status == 'REVIEWED' %}badge-success{% else %}badge-warning{% endif %}">
+                    {{ suggestion.status }}
+                  </span>
+                </td>
+                <td>{{ suggestion.createdAt|date('d/m/Y H:i') }}</td>
+                <td>
+                  {% if suggestion.status != 'REVIEWED' %}
+                    <form method="post" action="{{ path('admin_voyage_suggestions_review', {'suggestionId': suggestion.idSuggestion}) }}">
+                      <input type="hidden" name="_token" value="{{ csrf_token('review_suggestion_' ~ suggestion.idSuggestion) }}">
+                      <button type="submit" class="btn btn-sm btn-primary">Marquer traitee</button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted">Traitee</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

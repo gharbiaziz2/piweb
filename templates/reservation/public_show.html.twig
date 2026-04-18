@@ -1,0 +1,85 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Reservation Confirmee - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-xl-9">
+      <div class="card border-0 shadow-sm overflow-hidden">
+        <div class="card-header bg-success text-white py-4">
+          <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+            <div>
+              <p class="mb-1 text-uppercase small opacity-75">Carthage Voyage</p>
+              <h1 class="h3 mb-0">Reservation confirmee</h1>
+            </div>
+            <div class="text-md-end">
+              <p class="mb-1">Reservation #{{ reservation.idReservationVoyage }}</p>
+              <span class="badge bg-light text-success">{{ reservation.statut }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body p-4 p-lg-5">
+          <div class="row g-4 mb-4">
+            <div class="col-md-6">
+              <div class="border rounded-4 p-4 h-100 bg-light">
+                <h2 class="h5 mb-3">Voyage</h2>
+                <p class="mb-2"><strong>Type:</strong> {{ reservation.voyage.typeVoyage }}</p>
+                <p class="mb-2"><strong>Guide:</strong> {{ reservation.voyage.guide.firstName }} {{ reservation.voyage.guide.lastName }}</p>
+                <p class="mb-2"><strong>Depart:</strong> {{ reservation.voyage.dateDepart|date('d/m/Y') }}</p>
+                <p class="mb-0"><strong>Retour:</strong> {{ reservation.voyage.dateRetour|date('d/m/Y') }}</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="border rounded-4 p-4 h-100">
+                <h2 class="h5 mb-3">Reservation</h2>
+                <p class="mb-2"><strong>Date:</strong> {{ reservation.dateReservation|date('d/m/Y H:i') }}</p>
+                <p class="mb-2"><strong>Montant total:</strong> {{ reservation.montantTotal|number_format(2, ',', ' ') }} TND</p>
+                {% if reservation.numeroClient %}
+                  <p class="mb-2"><strong>Numero client:</strong> {{ reservation.numeroClient }}</p>
+                {% endif %}
+                {% if reservation.bagageWeight %}
+                  <p class="mb-0"><strong>Poids bagage:</strong> {{ reservation.bagageWeight }} kg</p>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div class="border rounded-4 p-4 mb-4">
+            <h2 class="h5 mb-3">Destinations</h2>
+            {% if reservation.voyage.destinations is not empty %}
+              <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Pays de depart</th>
+                      <th>Pays d'arrivee</th>
+                      <th>Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for destination in reservation.voyage.destinations %}
+                      <tr>
+                        <td>{{ destination.paysDepart }}</td>
+                        <td>{{ destination.paysArrivee }}</td>
+                        <td>{{ destination.description ?: '-' }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="text-muted mb-0">Aucune destination detaillee pour ce voyage.</p>
+            {% endif %}
+          </div>
+
+          <div class="alert alert-success mb-0">
+            Toutes les informations importantes de votre voyage confirme sont disponibles sur cette page.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

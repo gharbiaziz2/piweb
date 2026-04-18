@@ -1,0 +1,26 @@
+{% set currentReaction = currentReaction|default(hotelReactionMap[hotel.idHotel]|default(null)) %}
+
+<div class="d-flex gap-2 flex-wrap">
+  {% if app.user %}
+    <form method="post" action="{{ path('app_hotels_react', {'hotelId': hotel.idHotel}) }}">
+      <input type="hidden" name="_token" value="{{ csrf_token('hotel_react_' ~ hotel.idHotel) }}">
+      <input type="hidden" name="reaction" value="1">
+      <input type="hidden" name="redirect_to" value="{{ app.request.uri }}">
+      <button type="submit" class="btn {{ currentReaction == 1 ? 'btn-success' : 'btn-outline-success' }} {{ buttonClass|default('btn-sm') }}">
+        <i class="fas fa-thumbs-up me-1"></i>{{ hotel.likeCount }}
+      </button>
+    </form>
+    <form method="post" action="{{ path('app_hotels_react', {'hotelId': hotel.idHotel}) }}">
+      <input type="hidden" name="_token" value="{{ csrf_token('hotel_react_' ~ hotel.idHotel) }}">
+      <input type="hidden" name="reaction" value="-1">
+      <input type="hidden" name="redirect_to" value="{{ app.request.uri }}">
+      <button type="submit" class="btn {{ currentReaction == -1 ? 'btn-danger' : 'btn-outline-danger' }} {{ buttonClass|default('btn-sm') }}">
+        <i class="fas fa-thumbs-down me-1"></i>{{ hotel.dislikeCount }}
+      </button>
+    </form>
+  {% else %}
+    <a href="{{ path('auth_login') }}" class="btn btn-outline-secondary {{ buttonClass|default('btn-sm') }}">
+      <i class="fas fa-thumbs-up me-1"></i>{{ hotel.likeCount }} / {{ hotel.dislikeCount }}
+    </a>
+  {% endif %}
+</div>

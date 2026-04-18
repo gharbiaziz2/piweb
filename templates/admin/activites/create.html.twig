@@ -1,0 +1,138 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Create Activity - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_activites_list') }}">Activities</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Create Activity</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Create New Activity</h6>
+      </div>
+      <div class="card-body">
+        {% if errors.general|default(false) %}
+          <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <strong>Error!</strong> {{ errors.general }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="nom" class="form-label">Activity Name *</label>
+              <input type="text" class="form-control {% if errors.nom|default(false) %}is-invalid{% endif %}" id="nom" name="nom">
+              {% if errors.nom|default(false) %}<div class="invalid-feedback d-block">{{ errors.nom }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="prix" class="form-label">Price (DT) *</label>
+              <input type="number" class="form-control {% if errors.prix|default(false) %}is-invalid{% endif %}" id="prix" name="prix">
+              {% if errors.prix|default(false) %}<div class="invalid-feedback d-block">{{ errors.prix }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="duree" class="form-label">Duration (minutes) *</label>
+              <input type="number" class="form-control {% if errors.duree|default(false) %}is-invalid{% endif %}" id="duree" name="duree">
+              {% if errors.duree|default(false) %}<div class="invalid-feedback d-block">{{ errors.duree }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="date_activite" class="form-label">Date</label>
+              <input type="date" class="form-control" id="date_activite" name="date_activite">
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="description" class="form-label">Description</label>
+              <textarea class="form-control" id="description" name="description" rows="4"></textarea>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="latitude" class="form-label">Latitude</label>
+              <input type="number" class="form-control" id="latitude" name="latitude">
+            </div>
+            <div class="col-md-6">
+              <label for="longitude" class="form-label">Longitude</label>
+              <input type="number" class="form-control" id="longitude" name="longitude">
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="photo" class="form-label">Activity Photo</label>
+              <input type="file" class="form-control" id="photo" name="photo" accept="image/*">
+              <small class="text-muted">JPG, PNG, etc. (Max. 5 Mo)</small>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label class="form-label">Associated Voyages</label>
+              <div id="voyagesContainer" style="border: 1px solid #dee2e6; padding: 10px; border-radius: 4px; max-height: 200px; overflow-y: auto;">
+                {% for voyage in voyages %}
+                  <div class="form-check">
+                    <input class="form-check-input voyage-checkbox" type="checkbox" name="voyages" value="{{ voyage.idVoyage }}" id="voyage_{{ voyage.idVoyage }}">
+                    <label class="form-check-label" for="voyage_{{ voyage.idVoyage }}">
+                      {{ voyage.typeVoyage }} - {{ voyage.dateDepart|date('Y-m-d') }}
+                    </label>
+                  </div>
+                {% endfor %}
+              </div>
+              <small class="text-muted d-block mt-2">Select one or more voyages</small>
+            </div>
+          </div>
+
+          <script>
+            // Convert checkboxes to proper array format before form submission
+            document.querySelector('form').addEventListener('submit', function(e) {
+              const voyagesInput = document.querySelector('input[name="voyages"]');
+              if (!voyagesInput || !voyagesInput.parentElement.querySelector('.voyage-checkbox')) {
+                const selectedVoyages = Array.from(document.querySelectorAll('.voyage-checkbox:checked'))
+                  .map(checkbox => checkbox.value);
+                
+                // Remove existing voyage inputs
+                document.querySelectorAll('input[name="voyages"]').forEach(el => el.remove());
+                
+                // Add new hidden inputs for each selected voyage
+                selectedVoyages.forEach(voyageId => {
+                  const input = document.createElement('input');
+                  input.type = 'hidden';
+                  input.name = 'voyages[]';
+                  input.value = voyageId;
+                  this.appendChild(input);
+                });
+              }
+            });
+          </script>
+
+          <div class="row">
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary me-2">
+                <i class="bx bx-save me-2"></i>Create Activity
+              </button>
+              <a href="{{ path('admin_activites_list') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

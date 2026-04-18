@@ -1,0 +1,195 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Réserver - {{ voyage.typeVoyage }} - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row">
+    <div class="col-12 mb-4">
+      <a href="{{ path('app_voyage_show', {'voyageId': voyage.idVoyage}) }}" class="btn btn-outline-primary btn-sm mb-3">
+        <i class="fas fa-arrow-left"></i> Retour
+      </a>
+      <h1 class="display-4 text-primary">Confirmer votre réservation</h1>
+    </div>
+  </div>
+
+  {% if app.flashes %}
+    <div class="row mb-4">
+      <div class="col-12">
+        {% for label, messages in app.flashes %}
+          {% for message in messages %}
+            {% set alertClass = label == 'danger' or label == 'error' ? 'alert-danger' : 'alert-' ~ label %}
+            <div class="alert {{ alertClass }} alert-dismissible fade show" role="alert">
+              {% if label == 'danger' or label == 'error' %}
+                <i class="fas fa-exclamation-triangle me-2"></i>
+              {% elseif label == 'warning' %}
+                <i class="fas fa-exclamation-circle me-2"></i>
+              {% elseif label == 'success' %}
+                <i class="fas fa-check-circle me-2"></i>
+              {% else %}
+                <i class="fas fa-info-circle me-2"></i>
+              {% endif %}
+              <strong>{{ message }}</strong>
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="row">
+    <div class="col-12 col-lg-8">
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">Détails du Voyage</h5>
+        </div>
+        <div class="card-body">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Type de Voyage</p>
+              <h6>{{ voyage.typeVoyage }}</h6>
+            </div>
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Statut</p>
+              <h6>{{ voyage.statut }}</h6>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Date de Départ</p>
+              <h6>{{ voyage.dateDepart | date('d/m/Y') }}</h6>
+            </div>
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Date de Retour</p>
+              <h6>{{ voyage.dateRetour | date('d/m/Y') }}</h6>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Places Disponibles</p>
+              <h6>{{ voyage.placesDisponibles }} places</h6>
+            </div>
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Guide Touristique</p>
+              <h6>{{ voyage.guide.firstName }} {{ voyage.guide.lastName }}</h6>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">Vos Informations</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Nom</p>
+              <h6>{{ app.user.lastName }}</h6>
+            </div>
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Prénom</p>
+              <h6>{{ app.user.firstName }}</h6>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Email</p>
+              <h6>{{ app.user.email }}</h6>
+            </div>
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Téléphone</p>
+              <h6>{{ app.user.telephone ?? 'Non renseigné' }}</h6>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-4" id="transport-option">
+        <div class="card-header bg-warning text-dark">
+          <h5 class="mb-0">Transport Associe au Voyage</h5>
+        </div>
+        <div class="card-body">
+          {% if availableTransports is not empty %}
+            <p class="text-muted">Selectionnez un transport compatible avec les destinations du voyage si vous voulez le reserver en meme temps.</p>
+            {% for transport in availableTransports %}
+              <label class="d-block border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                  <div>
+                    <div class="font-weight-bold">{{ transport.compagnie }} - {{ transport.typeTransport }}</div>
+                    <div class="small text-muted">{{ transport.paysDepart }} -> {{ transport.paysArrivee }}</div>
+                    <div class="small text-muted">Depart {{ transport.dateDepart|date('d/m/Y') }} | Retour {{ transport.dateRetour|date('d/m/Y') }}</div>
+                  </div>
+                  <div class="text-end">
+                    <div class="font-weight-bold text-primary">{{ transport.prix|number_format(2, ',', ' ') }} TND</div>
+                    <div class="small text-success">{{ transport.nbrPlaces }} places</div>
+                  </div>
+                </div>
+                <div class="mt-2">
+                  <input type="radio" name="transport_id" value="{{ transport.idTransport }}" form="voyage-book-form">
+                  <span class="ms-2">Ajouter ce transport</span>
+                </div>
+              </label>
+            {% endfor %}
+
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="transport_id" id="transport_none" value="0" form="voyage-book-form" checked>
+              <label class="form-check-label" for="transport_none">Sans transport supplementaire</label>
+            </div>
+          {% else %}
+            <div class="alert alert-info mb-0">Aucun transport compatible n est disponible pour ce voyage.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="card border-0 shadow-lg sticky-top" style="top: 20px;">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">Résumé de la Réservation</h5>
+        </div>
+        <div class="card-body">
+          <div class="mb-3">
+            <p class="text-muted mb-1">Prix par personne</p>
+            {% if voyagePricing.hasDiscount %}
+              <div class="text-muted" style="text-decoration: line-through;">{{ voyagePricing.originalPrice | number_format(2, ',', ' ') }} TND</div>
+              <h4 class="text-success">{{ voyagePricing.discountedPrice | number_format(2, ',', ' ') }} TND</h4>
+              <span class="badge bg-warning text-dark">-{{ voyagePricing.discountPercent }}%</span>
+            {% else %}
+              <h4 class="text-success">{{ voyagePricing.discountedPrice | number_format(2, ',', ' ') }} TND</h4>
+            {% endif %}
+          </div>
+
+          <hr>
+
+          <div class="mb-4">
+            <p class="text-muted mb-1">Nombre de personnes</p>
+            <p class="h5">1 personne</p>
+          </div>
+
+          <div class="mb-4 p-3 bg-light border-left border-success border-4">
+            <p class="text-muted mb-1">Montant Total</p>
+            <h3 class="text-success mb-0">{{ voyagePricing.discountedPrice | number_format(2, ',', ' ') }} TND</h3>
+          </div>
+
+          <form method="POST" action="{{ path('app_voyage_book', {'voyageId': voyage.idVoyage}) }}" id="voyage-book-form">
+            <button type="submit" class="btn btn-success btn-lg btn-block rounded-pill mb-2">
+              <i class="fas fa-check-circle"></i> Confirmer la Réservation
+            </button>
+            <a href="{{ path('app_voyage_show', {'voyageId': voyage.idVoyage}) }}" class="btn btn-outline-secondary btn-block rounded-pill">
+              <i class="fas fa-times-circle"></i> Annuler
+            </a>
+          </form>
+
+          <p class="text-center text-muted mt-3 small">
+            <i class="fas fa-info-circle"></i> Un email de confirmation sera envoyé
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

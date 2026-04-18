@@ -1,0 +1,158 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Modifier un Programme - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_voyages_list') }}">Gestion des Voyages</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_voyage_programmes', {'voyageId': voyage.idVoyage}) }}">Programmes</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Modifier Programme</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Voyage: {{ voyage.typeVoyage }}</h6>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-4">
+            <p class="text-muted mb-1">Date Départ</p>
+            <p class="h6">{{ voyage.dateDepart | date('d/m/Y') }}</p>
+          </div>
+          <div class="col-md-4">
+            <p class="text-muted mb-1">Date Retour</p>
+            <p class="h6">{{ voyage.dateRetour | date('d/m/Y') }}</p>
+          </div>
+          <div class="col-md-4">
+            <p class="text-muted mb-1">Nombre de Jours</p>
+            <p class="h6">{{ (voyage.dateRetour.diff(voyage.dateDepart).days + 1) }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Modifier Programme - Jour {{ programme.jour }}</h6>
+      </div>
+      <div class="card-body">
+        {% if errors %}
+          <div class="alert alert-danger" role="alert">
+            <h6>Erreurs:</h6>
+            <ul class="mb-0">
+              {% for field, message in errors %}
+                <li><strong>{{ field }}:</strong> {{ message }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="jour" class="form-label">Jour du Programme *</label>
+              <select class="form-select {% if (errors.jour | default(null)) %}is-invalid{% endif %}" 
+                id="jour" name="jour">
+                <option value="">-- Sélectionnez un jour --</option>
+                {% for day in availableDays %}
+                  <option value="{{ day }}" {% if programme.jour == day %}selected{% endif %}>
+                    Jour {{ day }}
+                  </option>
+                {% endfor %}
+              </select>
+              {% if (errors.jour | default(null)) %}
+                <div class="invalid-feedback d-block">{{ errors.jour }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="titre" class="form-label">Titre du Programme *</label>
+              <input type="text" class="form-control {% if (errors.titre | default(null)) %}is-invalid{% endif %}" 
+                id="titre" name="titre" value="{{ programme.titre ?? '' }}">
+              {% if (errors.titre | default(null)) %}
+                <div class="invalid-feedback d-block">{{ errors.titre }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="lieu" class="form-label">Lieu *</label>
+              <input type="text" class="form-control {% if (errors.lieu | default(null)) %}is-invalid{% endif %}" 
+                id="lieu" name="lieu" value="{{ programme.lieu ?? '' }}">
+              {% if (errors.lieu | default(null)) %}
+                <div class="invalid-feedback d-block">{{ errors.lieu }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="heure_debut" class="form-label">Heure de Début *</label>
+              <input type="time" class="form-control {% if (errors.heureDebut | default(null)) %}is-invalid{% endif %}" 
+                id="heure_debut" name="heure_debut" 
+                value="{% if programme.heureDebut %}{{ programme.heureDebut | date('H:i') }}{% endif %}">
+              {% if (errors.heureDebut | default(null)) %}
+                <div class="invalid-feedback d-block">{{ errors.heureDebut }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="heure_fin" class="form-label">Heure de Fin *</label>
+              <input type="time" class="form-control {% if (errors.heureFin | default(null)) %}is-invalid{% endif %}" 
+                id="heure_fin" name="heure_fin" 
+                value="{% if programme.heureFin %}{{ programme.heureFin | date('H:i') }}{% endif %}">
+              {% if (errors.heureFin | default(null)) %}
+                <div class="invalid-feedback d-block">{{ errors.heureFin }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="description" class="form-label">Description *</label>
+            <textarea class="form-control {% if (errors.description | default(null)) %}is-invalid{% endif %}" 
+              id="description" name="description" rows="5">{{ programme.description ?? '' }}</textarea>
+            {% if (errors.description | default(null)) %}
+              <div class="invalid-feedback d-block">{{ errors.description }}</div>
+            {% endif %}
+            <small class="text-muted">Décrivez les activités et détails du programme pour ce jour</small>
+          </div>
+
+          <div class="mb-3">
+            <label for="image" class="form-label">Image du Programme</label>
+            {% if programme.image %}
+              <div class="mb-2">
+                <small class="text-muted d-block">Image actuelle:</small>
+                <img src="{{ programme.image }}" alt="Programme image" style="max-width: 200px; max-height: 150px;">
+              </div>
+            {% endif %}
+            <input type="file" class="form-control {% if (errors.image | default(null)) %}is-invalid{% endif %}" 
+              id="image" name="image" accept="image/*">
+            {% if (errors.image | default(null)) %}
+              <div class="invalid-feedback d-block">{{ errors.image }}</div>
+            {% endif %}
+            <small class="text-muted">Sélectionnez une nouvelle image (JPG, PNG, etc.)</small>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bx bx-save"></i> Mettre à jour
+            </button>
+            <a href="{{ path('admin_voyage_programmes', {'voyageId': voyage.idVoyage}) }}" class="btn btn-secondary">
+              <i class="bx bx-x"></i> Annuler
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

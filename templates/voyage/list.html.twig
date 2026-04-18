@@ -1,0 +1,869 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Voyages - Carthage Voyage{% endblock %}
+
+{% block content %}
+
+<script>
+  function openVoyagePayInfoModal(button) {
+    var modalElement = document.getElementById('voyagePayInfoModal');
+    var title = document.getElementById('voyagePayInfoModalLabel');
+    var subtitle = document.getElementById('voyagePayInfoSubtitle');
+    var price = document.getElementById('voyagePayInfoPrice');
+    var depart = document.getElementById('voyagePayInfoDepart');
+    var retour = document.getElementById('voyagePayInfoReturn');
+    var statusBox = document.getElementById('voyagePayInfoStatus');
+    var mapsBox = document.getElementById('voyagePayInfoMaps');
+    var countriesBox = document.getElementById('voyagePayInfoCountries');
+    var voyageName;
+    var voyagePrice;
+    var voyageOldPrice;
+    var voyageHasDiscount;
+    var voyageDiscountPercent;
+    var voyageDepart;
+    var voyageReturn;
+    var countries = [];
+    var arrivalCountries = [];
+    var rawCountries;
+    var rawArrivals;
+
+    if (!button || !modalElement || !title || !subtitle || !price || !depart || !retour || !statusBox || !mapsBox || !countriesBox) {
+      return false;
+    }
+
+    voyageName = button.getAttribute('data-voyage-name') || 'Voyage info';
+    voyagePrice = button.getAttribute('data-voyage-price') || '-';
+    voyageOldPrice = button.getAttribute('data-voyage-old-price') || '-';
+    voyageHasDiscount = button.getAttribute('data-voyage-has-discount') === '1';
+    voyageDiscountPercent = button.getAttribute('data-voyage-discount-percent') || '0';
+    voyageDepart = button.getAttribute('data-voyage-depart') || '-';
+    voyageReturn = button.getAttribute('data-voyage-return') || '-';
+    rawCountries = button.getAttribute('data-voyage-countries') || '[]';
+    rawArrivals = button.getAttribute('data-voyage-arrivals') || '[]';
+
+    try {
+      countries = JSON.parse(rawCountries);
+    } catch (error) {
+      countries = [];
+    }
+
+    try {
+      arrivalCountries = JSON.parse(rawArrivals);
+    } catch (error) {
+      arrivalCountries = [];
+    }
+
+    countries = countries.filter(Boolean);
+    arrivalCountries = arrivalCountries.filter(Boolean);
+
+    title.textContent = voyageName + ' - Pay info';
+    subtitle.textContent = countries.length ? countries.join(', ') : 'Aucune destination detaillee';
+
+    if (voyageHasDiscount) {
+      price.innerHTML = '<span class="voyage-info-previous-price">' + voyageOldPrice + '</span>' +
+        '<span class="voyage-info-current-price">' + voyagePrice + '</span>' +
+        '<span class="voyage-info-discount">-' + voyageDiscountPercent + '%</span>';
+    } else {
+      price.textContent = voyagePrice;
+    }
+
+    depart.textContent = voyageDepart;
+    retour.textContent = voyageReturn;
+
+    if (arrivalCountries.length) {
+      mapsBox.innerHTML = arrivalCountries.map(function (countryName) {
+        var url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(countryName);
+        return '<a href="' + url + '" target="_blank" rel="noopener noreferrer" class="voyage-info-map-pill">' + countryName + '</a>';
+      }).join('');
+    } else {
+      mapsBox.innerHTML = '<span class="text-muted small">Aucun pays d\\'arrivee detaille.</span>';
+    }
+
+    if (countries.length) {
+      countriesBox.innerHTML = countries.map(function (countryName) {
+        return '<article class="voyage-country-card"><div class="voyage-country-card__body"><h5 class="voyage-country-card__title">' + countryName + '</h5><p class="voyage-country-card__line">Chargement des informations detaillees...</p></div></article>';
+      }).join('');
+      statusBox.className = 'voyage-info-status is-loading';
+      statusBox.textContent = 'Chargement des informations pays...';
+    } else {
+      countriesBox.innerHTML = '<article class="voyage-country-card"><div class="voyage-country-card__body"><p class="voyage-country-card__line">Aucune destination detaillee pour ce voyage.</p></div></article>';
+      statusBox.className = 'voyage-info-status is-warning';
+      statusBox.textContent = 'Aucune destination detaillee pour ce voyage.';
+    }
+
+    modalElement.classList.add('is-open');
+    modalElement.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+
+    return false;
+  }
+
+  function closeVoyagePayInfoModal() {
+    var modalElement = document.getElementById('voyagePayInfoModal');
+
+    if (!modalElement) {
+      return;
+    }
+
+    modalElement.classList.remove('is-open');
+    modalElement.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        closeVoyagePayInfoModal();
+      }
+    });
+  });
+</script>
+
+<div class="container py-5 voyage-page">
+  <section class="voyage-hero rounded-lg shadow-sm mb-5">
+    <div class="row align-items-center">
+      <div class="col-lg-8">
+        <span class="voyage-kicker">Curated Journeys</span>
+        <h1 class="display-4 mb-3">Plan your next voyage with more clarity and less friction.</h1>
+        <p class="lead mb-0">Browse available departures, compare prices, inspect destination details, and send a custom travel request when nothing fits exactly.</p>
+      </div>
+      <div class="col-lg-4 mt-4 mt-lg-0">
+        <div class="voyage-hero-actions">
+          <a href="{{ path('app_voyage_smart_search') }}" class="btn btn-light btn-lg btn-block mb-2">
+            <i class="fas fa-brain mr-2"></i>Recherche intelligente
+          </a>
+          {% if app.user %}
+            <a href="{{ path('app_voyage_my_suggestions') }}" class="btn btn-outline-light btn-lg btn-block">
+              <i class="fas fa-list mr-2"></i>Mes suggestions
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="voyage-suggestion-box card border-0 shadow-sm mb-5">
+    <div class="card-body p-4 p-lg-5">
+      <div class="row align-items-center">
+        <div class="col-lg-4 mb-4 mb-lg-0">
+          <span class="voyage-suggestion-kicker">Custom Request</span>
+          <h2 class="h3 mb-3">Can’t find the right trip?</h2>
+          <p class="text-muted mb-0">Send your preferred destination, budget, and timing. Your request goes straight to the admin team for follow-up.</p>
+        </div>
+        <div class="col-lg-8">
+          <form method="post" action="{{ path('app_voyage_suggest') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('voyage_suggestion') }}">
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <input type="text" name="full_name" class="form-control voyage-input" placeholder="Votre nom complet" value="{{ app.user ? app.user.firstName ~ ' ' ~ app.user.lastName : '' }}" required>
+              </div>
+              <div class="col-md-6 mb-3">
+                <input type="email" name="email" class="form-control voyage-input" placeholder="Votre email" value="{{ app.user ? app.user.email : '' }}" required>
+              </div>
+              <div class="col-md-6 mb-3">
+                <input type="text" name="destination" class="form-control voyage-input" placeholder="Destination souhaitee" required>
+              </div>
+              <div class="col-md-6 mb-3">
+                <input type="text" name="departure_city" class="form-control voyage-input" placeholder="Ville de depart">
+              </div>
+              <div class="col-md-6 mb-3">
+                <input type="date" name="desired_date" class="form-control voyage-input">
+              </div>
+              <div class="col-md-6 mb-3">
+                <input type="number" step="0.01" min="0" name="budget" class="form-control voyage-input" placeholder="Budget estime (TND)">
+              </div>
+              <div class="col-12 mb-3">
+                <textarea name="message" class="form-control voyage-input" rows="4" placeholder="Decrivez le voyage que vous souhaitez: type, activites, duree, periode..." required></textarea>
+              </div>
+              <div class="col-12 text-right">
+                <button type="submit" class="btn btn-primary btn-lg">
+                  <i class="fas fa-paper-plane mr-2"></i>Envoyer ma suggestion
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {% if voyages is empty %}
+    <div class="voyage-empty text-center shadow-sm rounded-lg">
+      <i class="fas fa-globe-africa mb-3"></i>
+      <h2 class="h4 mb-2">No voyages available</h2>
+      <p class="text-muted mb-0">New travel departures will show up here once they are published.</p>
+    </div>
+  {% else %}
+    <div class="row">
+      {% for voyage in voyages %}
+        {% set pricing = attribute(voyagePricing, voyage.idVoyage) %}
+        {% set countries = [] %}
+        {% set arrivalCountries = [] %}
+        {% for destination in voyage.destinations %}
+          {% set countries = countries|merge([destination.paysDepart, destination.paysArrivee]) %}
+          {% set arrivalCountries = arrivalCountries|merge([destination.paysArrivee]) %}
+        {% endfor %}
+
+        <div class="col-12 mb-4">
+          <article class="voyage-card card border-0 shadow-sm">
+            <div class="card-body p-4">
+              <div class="row align-items-center">
+                <div class="col-lg-8">
+                  <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                    <span class="voyage-type-pill">{{ voyage.typeVoyage }}</span>
+                    <span class="voyage-count-pill">{{ voyage.destinations|length }} destination(s)</span>
+                  </div>
+                  <h2 class="h3 mb-3">{{ voyage.typeVoyage }}</h2>
+
+                  <div class="voyage-meta-grid mb-3">
+                    <div class="voyage-meta-box">
+                      <span class="voyage-meta-label">Depart</span>
+                      <strong>{{ voyage.dateDepart|date('d/m/Y') }}</strong>
+                    </div>
+                    <div class="voyage-meta-box">
+                      <span class="voyage-meta-label">Retour</span>
+                      <strong>{{ voyage.dateRetour|date('d/m/Y') }}</strong>
+                    </div>
+                    <div class="voyage-meta-box voyage-price-box">
+                      <span class="voyage-meta-label">Prix</span>
+                      <strong>
+                        {% if pricing.hasDiscount %}
+                          <span class="voyage-old-price">{{ pricing.originalPrice|number_format(2, ',', ' ') }} TND</span>
+                          <span class="voyage-new-price">{{ pricing.discountedPrice|number_format(2, ',', ' ') }} TND</span>
+                        {% else %}
+                          <span class="voyage-new-price">{{ pricing.discountedPrice|number_format(2, ',', ' ') }} TND</span>
+                        {% endif %}
+                      </strong>
+                      {% if pricing.hasDiscount %}
+                        <span class="voyage-discount-badge">-{{ pricing.discountPercent }}%</span>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  {% if voyage.destinations is not empty %}
+                    <p class="text-muted mb-0">
+                      <strong>Destinations:</strong>
+                      {% for destination in voyage.destinations %}
+                        {{ destination.paysDepart }} &rarr; {{ destination.paysArrivee }}{% if not loop.last %}, {% endif %}
+                      {% endfor %}
+                    </p>
+                  {% endif %}
+                </div>
+
+                <div class="col-lg-4 text-lg-right mt-4 mt-lg-0">
+                  <a href="{{ path('app_voyage_show', {'voyageId': voyage.idVoyage}) }}" class="btn btn-primary btn-lg mb-2">
+                    <i class="fas fa-eye mr-2"></i>Plus d'informations
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-outline-info btn-lg mb-2 js-pay-info-btn"
+                    onclick="openVoyagePayInfoModal(this); return false;"
+                    data-modal-id="voyagePayInfoModal-{{ voyage.idVoyage }}"
+                    data-countries="{{ countries|json_encode|e('html_attr') }}"
+                    data-arrivals="{{ arrivalCountries|json_encode|e('html_attr') }}"
+                  >
+                    <i class="fas fa-circle-info mr-2"></i>Pay info
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div id="voyagePayInfoModal-{{ voyage.idVoyage }}" class="voyage-info-modal" aria-hidden="true">
+          <div class="voyage-info-modal__backdrop" onclick="closeVoyagePayInfoModal('voyagePayInfoModal-{{ voyage.idVoyage }}')"></div>
+          <div class="voyage-info-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="voyagePayInfoModalLabel-{{ voyage.idVoyage }}">
+            <div class="voyage-info-modal__header">
+              <div>
+                <h5 class="voyage-info-modal__title" id="voyagePayInfoModalLabel-{{ voyage.idVoyage }}">{{ voyage.typeVoyage }} - Pay info</h5>
+                <p class="voyage-info-modal__subtitle">{{ countries is not empty ? countries|join(', ') : 'Aucune destination detaillee' }}</p>
+              </div>
+              <button type="button" class="voyage-info-modal__close" aria-label="Close" onclick="closeVoyagePayInfoModal('voyagePayInfoModal-{{ voyage.idVoyage }}')">&times;</button>
+            </div>
+            <div class="voyage-info-modal__body">
+              <div class="voyage-info-summary">
+                <div class="voyage-info-summary__card">
+                  <div class="voyage-info-summary__label">Prix</div>
+                  <div class="voyage-info-summary__value voyage-info-summary__value--price">
+                    {% if pricing.hasDiscount %}
+                      <span class="voyage-info-previous-price">{{ pricing.originalPrice|number_format(2, ',', ' ') }} TND</span>
+                      <span class="voyage-info-current-price">{{ pricing.discountedPrice|number_format(2, ',', ' ') }} TND</span>
+                      <span class="voyage-info-discount">-{{ pricing.discountPercent }}%</span>
+                    {% else %}
+                      <span class="voyage-info-current-price">{{ pricing.discountedPrice|number_format(2, ',', ' ') }} TND</span>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="voyage-info-summary__card">
+                  <div class="voyage-info-summary__label">Depart</div>
+                  <div class="voyage-info-summary__value">{{ voyage.dateDepart|date('d/m/Y') }}</div>
+                </div>
+                <div class="voyage-info-summary__card">
+                  <div class="voyage-info-summary__label">Retour</div>
+                  <div class="voyage-info-summary__value">{{ voyage.dateRetour|date('d/m/Y') }}</div>
+                </div>
+              </div>
+
+              <div class="voyage-info-status is-loading" id="voyagePayInfoStatus-{{ voyage.idVoyage }}">
+                Informations chargees avec succes.
+              </div>
+
+              <div class="voyage-info-maps">
+                <h6 class="voyage-info-section-title">Google Maps pour les pays d'arrivee</h6>
+                <div class="voyage-info-maps__list" id="voyagePayInfoMaps-{{ voyage.idVoyage }}">
+                  {% if arrivalCountries is empty %}
+                    <span class="text-muted small">Aucun pays d'arrivee detaille.</span>
+                  {% else %}
+                    {% for countryName in arrivalCountries|filter(v => v) %}
+                      <a href="https://www.google.com/maps/search/?api=1&query={{ countryName|url_encode }}" target="_blank" rel="noopener noreferrer" class="voyage-info-map-pill">{{ countryName }}</a>
+                    {% endfor %}
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="voyage-info-countries" id="voyagePayInfoCountries-{{ voyage.idVoyage }}">
+                {% if countries is empty %}
+                  <article class="voyage-country-card">
+                    <div class="voyage-country-card__body">
+                      <p class="voyage-country-card__line">Aucune destination detaillee pour ce voyage.</p>
+                    </div>
+                  </article>
+                {% else %}
+                  {% for countryName in countries|filter(v => v) %}
+                    <article class="voyage-country-card">
+                      <div class="voyage-country-card__body">
+                        <h5 class="voyage-country-card__title">{{ countryName }}</h5>
+                        <p class="voyage-country-card__line">Pays inclus dans cet itineraire.</p>
+                      </div>
+                    </article>
+                  {% endfor %}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  .voyage-page .voyage-hero {
+    padding: 3rem;
+    color: #fff;
+    background: linear-gradient(135deg, #12324a, #1d4ed8);
+  }
+
+  .voyage-page .voyage-kicker,
+  .voyage-page .voyage-suggestion-kicker {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .voyage-page .voyage-suggestion-kicker {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  .voyage-page .voyage-suggestion-box {
+    border-radius: 24px;
+  }
+
+  .voyage-page .voyage-input {
+    min-height: 52px;
+    border-radius: 14px;
+    border-color: #dbeafe;
+  }
+
+  .voyage-page textarea.voyage-input {
+    min-height: 130px;
+  }
+
+  .voyage-page .voyage-card {
+    border-radius: 24px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .voyage-page .voyage-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 42px rgba(18, 50, 74, 0.12) !important;
+  }
+
+  .voyage-page .voyage-type-pill,
+  .voyage-page .voyage-count-pill {
+    display: inline-block;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .voyage-page .voyage-type-pill {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  .voyage-page .voyage-count-pill {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+
+  .voyage-page .voyage-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .voyage-page .voyage-meta-box {
+    padding: 1rem;
+    border-radius: 16px;
+    background: #f8fafc;
+  }
+
+  .voyage-page .voyage-price-box {
+    background: #ecfeff;
+  }
+
+  .voyage-page .voyage-meta-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #64748b;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .voyage-page .voyage-old-price {
+    display: block;
+    color: #94a3b8;
+    text-decoration: line-through;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .voyage-page .voyage-new-price {
+    color: #0f766e;
+    font-size: 1.15rem;
+  }
+
+  .voyage-page .voyage-discount-badge {
+    display: inline-block;
+    margin-top: 0.45rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #b45309;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .voyage-page .voyage-empty {
+    padding: 4rem 2rem;
+    background: linear-gradient(180deg, #eff6ff, #f8fafc);
+  }
+
+  .voyage-page .voyage-empty i {
+    font-size: 3rem;
+    color: #1d4ed8;
+  }
+
+  .voyage-info-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: none;
+  }
+
+  .voyage-info-modal.is-open {
+    display: block;
+  }
+
+  .voyage-info-modal__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+  }
+
+  .voyage-info-modal__dialog {
+    position: relative;
+    z-index: 1;
+    width: min(92vw, 690px);
+    max-height: calc(100vh - 40px);
+    margin: 20px auto;
+    overflow-y: auto;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  }
+
+  .voyage-info-modal__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.25rem;
+    background: #1fa6bb;
+    color: #fff;
+  }
+
+  .voyage-info-modal__title {
+    margin: 0 0 0.35rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .voyage-info-modal__subtitle {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.98rem;
+  }
+
+  .voyage-info-modal__close {
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .voyage-info-modal__body {
+    padding: 1rem;
+  }
+
+  .voyage-info-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .voyage-info-summary__card {
+    min-height: 108px;
+    padding: 1.15rem;
+    background: #f8fafc;
+    border-radius: 4px;
+  }
+
+  .voyage-info-summary__label {
+    margin-bottom: 0.85rem;
+    color: #7c8799;
+    font-size: 0.92rem;
+  }
+
+  .voyage-info-summary__value {
+    color: #6b7280;
+    font-size: 1.5rem;
+    font-weight: 500;
+  }
+
+  .voyage-info-summary__value--price,
+  .voyage-info-summary__value--price .voyage-info-current-price {
+    color: #2da44e;
+  }
+
+  .voyage-info-previous-price {
+    display: block;
+    color: #8b94a7;
+    font-size: 0.95rem;
+    text-decoration: line-through;
+  }
+
+  .voyage-info-discount {
+    display: inline-block;
+    margin-top: 0.6rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #b45309;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .voyage-info-status {
+    margin-bottom: 1rem;
+    padding: 0.95rem 1rem;
+    border-radius: 4px;
+    background: #dff4df;
+    color: #2c6e49;
+    font-size: 1rem;
+  }
+
+  .voyage-info-status.is-loading {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+
+  .voyage-info-status.is-warning {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .voyage-info-status.is-error {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  .voyage-info-section-title {
+    margin-bottom: 0.85rem;
+    color: #7c8799;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .voyage-info-maps {
+    margin-bottom: 1rem;
+  }
+
+  .voyage-info-maps__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .voyage-info-map-pill {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #6cc29d;
+    border-radius: 999px;
+    padding: 0.35rem 0.75rem;
+    color: #2da44e;
+    font-size: 0.92rem;
+    text-decoration: none;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .voyage-info-map-pill:hover {
+    background: #e8f8ef;
+    color: #1f7a38;
+    text-decoration: none;
+  }
+
+  .voyage-info-countries {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .voyage-country-card {
+    border: 1px solid #eef2f7;
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+  }
+
+  .voyage-country-card__flag {
+    width: 100%;
+    height: 135px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .voyage-country-card__body {
+    padding: 1rem;
+  }
+
+  .voyage-country-card__title {
+    margin-bottom: 1rem;
+    color: #374151;
+    font-size: 1.8rem;
+    font-weight: 500;
+  }
+
+  .voyage-country-card__line {
+    margin-bottom: 0.55rem;
+    color: #7b8191;
+    font-size: 0.98rem;
+  }
+
+  .voyage-country-card__line strong {
+    color: #606775;
+    font-weight: 700;
+  }
+
+  @media (max-width: 991.98px) {
+    .voyage-page .voyage-meta-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .voyage-info-countries,
+    .voyage-info-summary {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    .voyage-page .voyage-hero {
+      padding: 2rem 1.5rem;
+    }
+
+    .voyage-info-modal__dialog {
+      width: min(94vw, 690px);
+      margin: 12px auto;
+      max-height: calc(100vh - 24px);
+    }
+
+    .voyage-info-modal__header,
+    .voyage-info-modal__body {
+      padding-left: 0.9rem;
+      padding-right: 0.9rem;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+{{ parent() }}
+<script>
+  function parseVoyageInfoJson(value) {
+    if (!value) {
+      return [];
+    }
+
+    try {
+      return JSON.parse(value);
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function closeVoyagePayInfoModal(modalId) {
+    var modal = document.getElementById(modalId);
+    if (!modal) {
+      return;
+    }
+
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  function renderVoyageCountryLoadingCard(countryName) {
+    return '<article class="voyage-country-card"><div class="voyage-country-card__body"><h5 class="voyage-country-card__title">' + countryName + '</h5><p class="voyage-country-card__line">Chargement des informations detaillees...</p></div></article>';
+  }
+
+  function renderVoyageCountryFallbackCard(countryName) {
+    return '<article class="voyage-country-card"><div class="voyage-country-card__body"><h5 class="voyage-country-card__title">' + countryName + '</h5><p class="voyage-country-card__line">Informations detaillees indisponibles pour le moment.</p></div></article>';
+  }
+
+  function renderVoyageCountryCard(country) {
+    var name = country && country.name && country.name.common ? country.name.common : 'Pays inconnu';
+    var capital = Array.isArray(country.capital) ? country.capital.join(', ') : '-';
+    var currencies = country.currencies ? Object.keys(country.currencies).map(function (key) {
+      var item = country.currencies[key];
+      return item.name + (item.symbol ? ' (' + item.symbol + ')' : '');
+    }).join(', ') : '-';
+    var languages = country.languages ? Object.keys(country.languages).map(function (key) {
+      return country.languages[key];
+    }).join(', ') : '-';
+    var timezones = Array.isArray(country.timezones) ? country.timezones.join(', ') : '-';
+    var population = typeof country.population === 'number' ? country.population.toLocaleString() : '-';
+    var flag = country.flags ? (country.flags.svg || country.flags.png || '') : '';
+
+    return '<article class="voyage-country-card">' +
+      (flag ? '<img src="' + flag + '" alt="' + name + '" class="voyage-country-card__flag">' : '') +
+      '<div class="voyage-country-card__body">' +
+      '<h5 class="voyage-country-card__title">' + name + '</h5>' +
+      '<p class="voyage-country-card__line"><strong>Capitale:</strong> ' + capital + '</p>' +
+      '<p class="voyage-country-card__line"><strong>Region:</strong> ' + (country.region || '-') + '</p>' +
+      '<p class="voyage-country-card__line"><strong>Sous-region:</strong> ' + (country.subregion || '-') + '</p>' +
+      '<p class="voyage-country-card__line"><strong>Population:</strong> ' + population + '</p>' +
+      '<p class="voyage-country-card__line"><strong>Devise:</strong> ' + currencies + '</p>' +
+      '<p class="voyage-country-card__line"><strong>Langues:</strong> ' + languages + '</p>' +
+      '<p class="voyage-country-card__line"><strong>Fuseaux horaires:</strong> ' + timezones + '</p>' +
+      '</div></article>';
+  }
+
+  function fetchVoyageCountryInfo(countryName) {
+    var fields = 'name,capital,region,subregion,population,flags,currencies,languages,timezones';
+    var normalizedName = (countryName || '').trim();
+    var byNameUrl = 'https://restcountries.com/v3.1/name/' + encodeURIComponent(normalizedName) + '?fields=' + fields;
+    var byTranslationUrl = 'https://restcountries.com/v3.1/translation/' + encodeURIComponent(normalizedName) + '?fields=' + fields;
+
+    function fetchUrl(url) {
+      return fetch(url, {
+        headers: {
+          Accept: 'application/json'
+        }
+      }).then(function (response) {
+        if (!response.ok) {
+          throw new Error('Request failed');
+        }
+        return response.json();
+      }).then(function (payload) {
+        if (!Array.isArray(payload) || !payload.length) {
+          throw new Error('Empty payload');
+        }
+        return payload[0];
+      });
+    }
+
+    return fetchUrl(byNameUrl).catch(function () {
+      return fetchUrl(byTranslationUrl);
+    });
+  }
+
+  function openVoyagePayInfoModal(button) {
+    var modalId = button.getAttribute('data-modal-id');
+    var modal = document.getElementById(modalId);
+    var statusBox = document.getElementById('voyagePayInfoStatus-' + modalId.replace('voyagePayInfoModal-', ''));
+    var countriesBox = document.getElementById('voyagePayInfoCountries-' + modalId.replace('voyagePayInfoModal-', ''));
+    var countries = parseVoyageInfoJson(button.getAttribute('data-countries')).filter(Boolean);
+
+    if (!modal) {
+      return false;
+    }
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+
+    if (!statusBox || !countriesBox || !countries.length) {
+      return false;
+    }
+
+    statusBox.className = 'voyage-info-status is-loading';
+    statusBox.textContent = 'Chargement des informations pays...';
+    countriesBox.innerHTML = countries.map(renderVoyageCountryLoadingCard).join('');
+
+    Promise.all(countries.map(fetchVoyageCountryInfo)).then(function (results) {
+      if (!modal.classList.contains('is-open')) {
+        return;
+      }
+
+      countriesBox.innerHTML = results.map(renderVoyageCountryCard).join('');
+      statusBox.className = 'voyage-info-status';
+      statusBox.textContent = 'Informations chargees avec succes.';
+    }).catch(function () {
+      if (!modal.classList.contains('is-open')) {
+        return;
+      }
+
+      countriesBox.innerHTML = countries.map(renderVoyageCountryFallbackCard).join('');
+      statusBox.className = 'voyage-info-status is-warning';
+      statusBox.textContent = 'Impossible de charger toutes les informations pays.';
+    });
+
+    return false;
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') {
+      return;
+    }
+
+    document.querySelectorAll('.voyage-info-modal.is-open').forEach(function (modal) {
+      modal.classList.remove('is-open');
+      modal.setAttribute('aria-hidden', 'true');
+    });
+    document.body.style.overflow = '';
+  });
+</script>
+{% endblock %}

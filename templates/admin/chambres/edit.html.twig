@@ -1,0 +1,110 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Modifier une Chambre - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_hotels_list') }}">Gestion des Hôtels</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_chambres_list', {'hotelId': hotel.idHotel}) }}">Chambres</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Modifier: {{ chambre.numeroChambre }}</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Modifier - Chambre {{ chambre.numeroChambre }}</h6>
+      </div>
+      <div class="card-body">
+        {% if errors %}
+          <div class="alert alert-danger" role="alert">
+            <h6>Erreurs de Validation:</h6>
+            <ul class="mb-0">
+              {% for field, message in errors %}
+                <li><strong>{{ field }}:</strong> {{ message }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="numero_chambre" class="form-label">Numéro de la Chambre *</label>
+              <input type="text" class="form-control {% if errors.numero_chambre|default(false) %}is-invalid{% endif %}" id="numero_chambre" name="numero_chambre" value="{{ chambre.numeroChambre }}">
+              {% if errors.numero_chambre|default(false) %}<div class="invalid-feedback d-block">{{ errors.numero_chambre }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="type_chambre" class="form-label">Type de Chambre *</label>
+              <select class="form-select {% if errors.type_chambre|default(false) %}is-invalid{% endif %}" id="type_chambre" name="type_chambre">
+                <option value="">-- Sélectionnez un type --</option>
+                <option value="Simple" {% if chambre.typeChambre == 'Simple' %}selected{% endif %}>Simple</option>
+                <option value="Double" {% if chambre.typeChambre == 'Double' %}selected{% endif %}>Double</option>
+                <option value="Triple" {% if chambre.typeChambre == 'Triple' %}selected{% endif %}>Triple</option>
+                <option value="Suite" {% if chambre.typeChambre == 'Suite' %}selected{% endif %}>Suite</option>
+                <option value="Penthouse" {% if chambre.typeChambre == 'Penthouse' %}selected{% endif %}>Penthouse</option>
+              </select>
+              {% if errors.type_chambre|default(false) %}<div class="invalid-feedback d-block">{{ errors.type_chambre }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="prix_chambre" class="form-label">Prix de la Chambre (DT) *</label>
+              <input type="number" class="form-control {% if errors.prix_chambre|default(false) %}is-invalid{% endif %}" id="prix_chambre" name="prix_chambre" value="{{ chambre.prixChambre }}">
+              {% if errors.prix_chambre|default(false) %}<div class="invalid-feedback d-block">{{ errors.prix_chambre }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="disponible" class="form-label">Disponibilité</label>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="disponible" name="disponible" value="1" {% if chambre.disponible %}checked{% endif %}>
+                <label class="form-check-label" for="disponible">Disponible</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="description" class="form-label">Description</label>
+              <textarea class="form-control {% if errors.description|default(false) %}is-invalid{% endif %}" id="description" name="description" rows="4">{{ chambre.description ?? '' }}</textarea>
+              {% if errors.description|default(false) %}<div class="invalid-feedback d-block">{{ errors.description }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="image" class="form-label">Image de la Chambre</label>
+              {% if chambre.image %}
+                <div class="mb-2">
+                  <small class="text-muted d-block">Image actuelle:</small>
+                  <img src="{{ chambre.image }}" alt="{{ chambre.numeroChambre }}" class="rounded" style="max-width: 200px; max-height: 200px;">
+                </div>
+              {% endif %}
+              <input type="file" class="form-control {% if errors.image|default(false) %}is-invalid{% endif %}" id="image" name="image" accept="image/*">
+              <small class="text-muted">JPG, PNG, etc. (Max. 5 Mo)</small>
+              {% if errors.image|default(false) %}<div class="invalid-feedback d-block">{{ errors.image }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-12">
+              <button type="submit" class="btn btn-primary">
+                <i class="bx bx-save me-2"></i>Mettre à Jour
+              </button>
+              <a href="{{ path('admin_chambres_list', {'hotelId': hotel.idHotel}) }}" class="btn btn-secondary ms-2">Annuler</a>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

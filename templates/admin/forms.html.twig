@@ -1,0 +1,169 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Forms - Dashtreme Admin{% endblock %}
+
+{% block content %}
+<!--breadcrumb-->
+<div class="page-breadcrumb d-none d-lg-flex">
+  <div class="breadcrumb-trail align-items-center">
+    <h1>Forms</h1>
+  </div>
+</div>
+<!--end breadcrumb-->
+
+<div class="row">
+  <div class="col-12 col-lg-6">
+    <div class="card radius-15 border-0">
+      <div class="card-header border-bottom">
+        <h5 class="card-title">Form Elements</h5>
+      </div>
+      <div class="card-body">
+        <form>
+          <div class="mb-3">
+            <label class="form-label">Text Input</label>
+            <input type="text" class="form-control" placeholder="Enter text">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Email Input</label>
+            <input type="email" class="form-control" placeholder="Enter email">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Password Input</label>
+            <input type="password" class="form-control" placeholder="Enter password">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Textarea</label>
+            <textarea class="form-control" rows="4" placeholder="Enter message"></textarea>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Select Option</label>
+            <select class="form-select">
+              <option selected>Choose option</option>
+              <option value="1">Option 1</option>
+              <option value="2">Option 2</option>
+              <option value="3">Option 3</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Multiple Select</label>
+            <select class="form-select" multiple>
+              <option selected>Choose option</option>
+              <option value="1">Option 1</option>
+              <option value="2">Option 2</option>
+              <option value="3">Option 3</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">File Input</label>
+            <input type="file" class="form-control">
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-primary radius-15">Submit</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="card radius-15 border-0">
+      <div class="card-header border-bottom">
+        <h5 class="card-title">Checkboxes & Radios</h5>
+      </div>
+      <div class="card-body">
+        <h6>Checkboxes</h6>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" value="" id="flexCheckDefault">
+          <label class="form-check-label" for="flexCheckDefault">
+            Default checkbox
+          </label>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" value="" id="flexCheckChecked" checked>
+          <label class="form-check-label" for="flexCheckChecked">
+            Checked checkbox
+          </label>
+        </div>
+
+        <h6 class="mt-4">Radio Buttons</h6>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="radio" name="flexRadioDefault" id="flexRadioDefault1">
+          <label class="form-check-label" for="flexRadioDefault1">
+            Default radio
+          </label>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="radio" name="flexRadioDefault" id="flexRadioDefault2" checked>
+          <label class="form-check-label" for="flexRadioDefault2">
+            Checked radio
+          </label>
+        </div>
+
+        <h6 class="mt-4">Toggle Switches</h6>
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" id="flexSwitchCheckDefault">
+          <label class="form-check-label" for="flexSwitchCheckDefault">
+            Default switch
+          </label>
+        </div>
+        <div class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" id="flexSwitchCheckChecked" checked>
+          <label class="form-check-label" for="flexSwitchCheckChecked">
+            Checked switch
+          </label>
+        </div>
+
+        <h6 class="mt-4">Input Groups</h6>
+        <div class="input-group mb-3">
+          <span class="input-group-text">$</span>
+          <input type="text" class="form-control" placeholder="Amount">
+          <span class="input-group-text">.00</span>
+        </div>
+
+        <div class="input-group mb-3">
+          <span class="input-group-text">@</span>
+          <input type="text" class="form-control" placeholder="Username">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card radius-15 border-0">
+      <div class="card-header border-bottom">
+        <h5 class="card-title">Booking Form</h5>
+      </div>
+      <div class="card-body">
+        <form>
+          <div class="row">
+            <div class="col-12 col-md-6 col-lg-3 mb-3">
+              <label class="form-label">Destination</label>
+              <input type="text" class="form-control" placeholder="Where to?">
+            </div>
+            <div class="col-12 col-md-6 col-lg-3 mb-3">
+              <label class="form-label">Check In</label>
+              <input type="date" class="form-control">
+            </div>
+            <div class="col-12 col-md-6 col-lg-3 mb-3">
+              <label class="form-label">Check Out</label>
+              <input type="date" class="form-control">
+            </div>
+            <div class="col-12 col-md-6 col-lg-3 mb-3">
+              <label class="form-label">Guests</label>
+              <input type="number" class="form-control" placeholder="Number of guests">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary radius-15">Search Bookings</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div><!--end row-->
+{% endblock %}

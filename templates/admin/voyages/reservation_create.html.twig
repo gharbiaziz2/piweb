@@ -1,0 +1,111 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Créer une Réservation - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_voyages_list') }}">Gestion des Voyages</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_voyage_reservations', {'voyageId': voyage.idVoyage}) }}">Réservations</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Créer une Réservation</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Voyage: {{ voyage.typeVoyage }}</h6>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-4">
+            <p class="text-muted mb-1">Date Départ</p>
+            <p class="h6">{{ voyage.dateDepart | date('d/m/Y') }}</p>
+          </div>
+          <div class="col-md-4">
+            <p class="text-muted mb-1">Date Retour</p>
+            <p class="h6">{{ voyage.dateRetour | date('d/m/Y') }}</p>
+          </div>
+          <div class="col-md-4">
+            <p class="text-muted mb-1">Prix (TND)</p>
+            <p class="h6">{{ voyage.prix | number_format(2, ',', ' ') }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Ajouter une Nouvelle Réservation</h6>
+      </div>
+      <div class="card-body">
+        {% if errors %}
+          <div class="alert alert-danger" role="alert">
+            <h6>Erreurs:</h6>
+            <ul class="mb-0">
+              {% for field, message in errors %}
+                <li><strong>{{ field }}:</strong> {{ message }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <form method="POST">
+          <div class="mb-3">
+            <label for="userId" class="form-label">Client *</label>
+            <select class="form-select {% if errors.user|default(false) %}is-invalid{% endif %}" id="userId" name="userId">
+              <option value="">Sélectionner un client</option>
+              {% if users is defined and users|length > 0 %}
+                {% for user in users %}
+                  <option value="{{ user.id }}">{{ user.firstName }} {{ user.lastName }} ({{ user.email }})</option>
+                {% endfor %}
+              {% endif %}
+            </select>
+            {% if (errors.user|default(false)) %}
+              <div class="invalid-feedback d-block">{{ errors.user }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="montantTotal" class="form-label">Montant Total (TND) *</label>
+            <input type="number" class="form-control {% if errors.montant_total|default(false) %}is-invalid{% endif %}" id="montantTotal" name="montantTotal" 
+              value="{{ voyage.prix }}">
+            <small class="text-muted">Montant par défaut: {{ voyage.prix | number_format(2, ',', ' ') }} TND</small>
+            {% if (errors.montant_total|default(false)) %}
+              <div class="invalid-feedback d-block">{{ errors.montant_total }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="statut" class="form-label">Statut *</label>
+            <select class="form-select {% if errors.statut|default(false) %}is-invalid{% endif %}" id="statut" name="statut">
+              <option value="EN_ATTENTE">En Attente</option>
+              <option value="CONFIRMEE">Confirmée</option>
+              <option value="ANNULEE">Annulée</option>
+            </select>
+            {% if (errors.statut|default(false)) %}
+              <div class="invalid-feedback d-block">{{ errors.statut }}</div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bx bx-save"></i> Créer Réservation
+            </button>
+            <a href="{{ path('admin_voyage_reservations', {'voyageId': voyage.idVoyage}) }}" class="btn btn-secondary">
+              <i class="bx bx-x"></i> Annuler
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

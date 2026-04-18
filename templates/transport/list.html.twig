@@ -1,0 +1,195 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Transports - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5 transport-page">
+  <section class="transport-hero rounded-lg shadow-sm mb-5">
+    <div class="row align-items-center">
+      <div class="col-lg-8">
+        <span class="transport-kicker">Move Better</span>
+        <h1 class="display-4 mb-3">Transport options ready for your next route.</h1>
+        <p class="lead mb-0">Compare routes, departure dates, free seats, and pricing across the transport options currently available.</p>
+      </div>
+      <div class="col-lg-4 mt-4 mt-lg-0">
+        <div class="transport-pill">{{ transports|length }} options available</div>
+      </div>
+    </div>
+  </section>
+
+  {% if transports is empty %}
+    <div class="empty-box text-center shadow-sm rounded-lg">
+      <i class="fas fa-route mb-3"></i>
+      <h2 class="h4 mb-2">No transport options available</h2>
+      <p class="text-muted mb-0">New routes and services will appear here once they are added.</p>
+    </div>
+  {% else %}
+    <div class="row">
+      {% for transport in transports %}
+        <div class="col-md-6 col-xl-4 mb-4">
+          <article class="transport-card card border-0 shadow-sm h-100">
+            <div class="card-body d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start mb-4">
+                <div class="transport-icon">
+                  {% if transport.typeTransport in ['VOL', 'AVION', 'PLANE'] %}
+                    <i class="fas fa-plane"></i>
+                  {% elseif transport.typeTransport == 'VOITURE' %}
+                    <i class="fas fa-car"></i>
+                  {% elseif transport.typeTransport == 'TAXI' %}
+                    <i class="fas fa-taxi"></i>
+                  {% elseif transport.typeTransport == 'BATEAU' %}
+                    <i class="fas fa-ship"></i>
+                  {% elseif transport.typeTransport == 'TRAIN' %}
+                    <i class="fas fa-train"></i>
+                  {% else %}
+                    <i class="fas fa-bus"></i>
+                  {% endif %}
+                </div>
+                <span class="transport-badge">{{ transport.typeTransport }}</span>
+              </div>
+
+              <h2 class="h4 mb-2">{{ transport.compagnie }}</h2>
+              <p class="transport-route mb-4">{{ transport.paysDepart }} <span>&rarr;</span> {{ transport.paysArrivee }}</p>
+
+              <div class="transport-grid mb-4">
+                <div class="transport-info-box">
+                  <span class="transport-label">Departure</span>
+                  <strong>{{ transport.dateDepart|date('d/m/Y') }}</strong>
+                </div>
+                <div class="transport-info-box">
+                  <span class="transport-label">Return</span>
+                  <strong>{{ transport.dateRetour|date('d/m/Y') }}</strong>
+                </div>
+                <div class="transport-info-box">
+                  <span class="transport-label">Seats left</span>
+                  <strong>{{ transport.nbrPlaces }}</strong>
+                </div>
+                <div class="transport-info-box transport-info-price">
+                  <span class="transport-label">Price</span>
+                  <strong>{{ transport.prix|number_format(2, ',', ' ') }} TND</strong>
+                </div>
+              </div>
+
+              <a href="{{ path('app_transport_show', {id: transport.idTransport}) }}" class="btn btn-primary mt-auto">
+                <i class="fas fa-eye mr-2"></i>View details
+              </a>
+            </div>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  .transport-page .transport-hero {
+    padding: 3rem;
+    color: #fff;
+    background: linear-gradient(135deg, #16324f, #0f766e);
+  }
+
+  .transport-page .transport-kicker {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .transport-page .transport-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem 1.4rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    font-weight: 600;
+  }
+
+  .transport-page .transport-card {
+    border-radius: 22px;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .transport-page .transport-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 42px rgba(22, 50, 79, 0.12) !important;
+  }
+
+  .transport-page .transport-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #dbeafe, #dcfce7);
+    color: #0f766e;
+    font-size: 1.8rem;
+  }
+
+  .transport-page .transport-badge {
+    padding: 0.45rem 0.75rem;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .transport-page .transport-route {
+    font-size: 1.02rem;
+    color: #334155;
+    font-weight: 600;
+  }
+
+  .transport-page .transport-route span {
+    color: #0f766e;
+    margin: 0 0.3rem;
+  }
+
+  .transport-page .transport-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .transport-page .transport-info-box {
+    padding: 1rem;
+    border-radius: 16px;
+    background: #f8fafc;
+  }
+
+  .transport-page .transport-info-price {
+    background: #ecfeff;
+  }
+
+  .transport-page .transport-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #64748b;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .transport-page .empty-box {
+    padding: 4rem 2rem;
+    background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+  }
+
+  .transport-page .empty-box i {
+    font-size: 3rem;
+    color: #0f766e;
+  }
+
+  @media (max-width: 767.98px) {
+    .transport-page .transport-hero {
+      padding: 2rem 1.5rem;
+    }
+  }
+</style>
+{% endblock %}

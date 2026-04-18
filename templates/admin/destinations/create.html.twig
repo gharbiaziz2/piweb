@@ -1,0 +1,93 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Créer une Destination - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_destinations_list') }}">Gestion des Destinations</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Créer une Destination</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Créer une Nouvelle Destination</h6>
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          {% if errors is defined and errors %}
+            <div class="alert alert-danger" role="alert">
+              <h6>Erreurs de Validation:</h6>
+              <ul class="mb-0">
+                {% for field, message in errors %}
+                  <li><strong>{{ field }}:</strong> {{ message }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="paysDepart" class="form-label">Pays de Départ *</label>
+              {% if destination is defined and destination %}
+                <input type="text" class="form-control {% if errors.paysDepart|default(false) %}is-invalid{% endif %}" id="paysDepart" name="paysDepart" 
+                  value="{{ destination.paysDepart ?? '' }}">
+              {% else %}
+                <input type="text" class="form-control" id="paysDepart" name="paysDepart" 
+                  value="">
+              {% endif %}
+              {% if errors.paysDepart|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.paysDepart }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="paysArrivee" class="form-label">Pays d'Arrivée *</label>
+              {% if destination is defined and destination %}
+                <input type="text" class="form-control {% if errors.paysArrivee|default(false) %}is-invalid{% endif %}" id="paysArrivee" name="paysArrivee" 
+                  value="{{ destination.paysArrivee ?? '' }}">
+              {% else %}
+                <input type="text" class="form-control" id="paysArrivee" name="paysArrivee" 
+                  value="">
+              {% endif %}
+              {% if errors.paysArrivee|default(false) %}
+                <div class="invalid-feedback d-block">{{ errors.paysArrivee }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            {% if destination is defined and destination %}
+              <textarea class="form-control {% if errors.description|default(false) %}is-invalid{% endif %}" id="description" name="description" rows="4">{{ destination.description ?? '' }}</textarea>
+            {% else %}
+              <textarea class="form-control {% if errors.description|default(false) %}is-invalid{% endif %}" id="description" name="description" rows="4"></textarea>
+            {% endif %}
+            {% if errors.description|default(false) %}
+              <div class="invalid-feedback d-block">{{ errors.description }}</div>
+            {% endif %}
+            <small class="text-muted">Description optionnelle de la destination</small>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bx bx-save"></i> Créer
+            </button>
+            <a href="{{ path('admin_destinations_list') }}" class="btn btn-secondary">
+              <i class="bx bx-x"></i> Annuler
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

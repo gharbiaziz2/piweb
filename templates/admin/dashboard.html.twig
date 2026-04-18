@@ -1,0 +1,152 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Dashboard - Dashtreme Admin{% endblock %}
+
+{% block content %}
+<!--breadcrumb-->
+<div class="page-breadcrumb d-none d-lg-flex">
+  <div class="breadcrumb-trail align-items-center">
+    <h1>Dashboard</h1>
+  </div>
+</div>
+<!--end breadcrumb-->
+
+<div class="row">
+  <div class="col-12 col-lg-8">
+    <div class="row">
+      <div class="col-12 col-md-6 col-lg-12 col-xl-3">
+        <div class="card radius-15 border-0 border-left-5 border-left-primary mb-3">
+          <div class="card-body">
+            <div class="media align-items-center">
+              <div class="media-body">
+                <p class="text-muted mb-0">Total Users</p>
+                <h4 class="mb-0">{{ totalUsers }}</h4>
+              </div>
+              <div class="text-primary font-35"><i class="icon-user"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-12 col-xl-3">
+        <div class="card radius-15 border-0 border-left-5 border-left-success mb-3">
+          <div class="card-body">
+            <div class="media align-items-center">
+              <div class="media-body">
+                <p class="text-muted mb-0">Total Revenue</p>
+                <h4 class="mb-0">{{ totalRevenue|number_format(2, '.', ',') }} TND</h4>
+              </div>
+              <div class="text-success font-35"><i class="icon-briefcase"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-12 col-xl-3">
+        <div class="card radius-15 border-0 border-left-5 border-left-info mb-3">
+          <div class="card-body">
+            <div class="media align-items-center">
+              <div class="media-body">
+                <p class="text-muted mb-0">Total Bookings</p>
+                <h4 class="mb-0">{{ totalBookings }}</h4>
+              </div>
+              <div class="text-info font-35"><i class="icon-folder"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-12 col-xl-3">
+        <div class="card radius-15 border-0 border-left-5 border-left-warning mb-3">
+          <div class="card-body">
+            <div class="media align-items-center">
+              <div class="media-body">
+                <p class="text-muted mb-0">Forum Discussions</p>
+                <h4 class="mb-0">{{ forumCount }}</h4>
+              </div>
+              <div class="text-warning font-35"><i class="icon-alert"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row mt-3">
+      <div class="col-12">
+        <div class="card border-0">
+          <div class="card-header border-bottom">
+            <h5 class="card-title">Recent Bookings</h5>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>User</th>
+                    <th>Voyage</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% if recentBookings|length > 0 %}
+                    {% for booking in recentBookings %}
+                      <tr>
+                        <td>#{{ booking.idReservationVoyage }}</td>
+                        <td>{{ booking.user.firstName }} {{ booking.user.lastName }}</td>
+                        <td>{{ booking.voyage.typeVoyage }}</td>
+                        <td>{{ booking.dateReservation|date('m/d/Y') }}</td>
+                        <td>
+                          <span class="badge {% if booking.statut == 'CONFIRMEE' %}bg-soft-success text-success{% elseif booking.statut == 'EN_ATTENTE' %}bg-soft-warning text-warning{% elseif booking.statut == 'ANNULEE' %}bg-soft-danger text-danger{% else %}bg-soft-info text-info{% endif %}">
+                            {{ booking.statut }}
+                          </span>
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  {% else %}
+                    <tr>
+                      <td colspan="5" class="text-center text-muted py-3">No bookings yet</td>
+                    </tr>
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card radius-15 border-0">
+      <div class="card-header border-bottom">
+        <h5 class="card-title">Popular Destinations</h5>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          {% if popularVoyages|length > 0 %}
+            {% set maxCount = popularVoyages[0].reservation_count %}
+            {% set colors = ['primary', 'info', 'success', 'warning', 'danger'] %}
+            {% for voyage in popularVoyages %}
+              <div class="col-12 mb-2">
+                <div class="d-flex align-items-center mb-2">
+                  <h6 class="mb-0">{{ voyage.type_voyage }}</h6>
+                  <div class="ms-auto">
+                    <span class="badge bg-soft-{{ colors[loop.index0 % 5] }}">{{ voyage.reservation_count }}</span>
+                  </div>
+                </div>
+                <div class="progress" style="height: 5px;">
+                  {% set percentage = (voyage.reservation_count / maxCount) * 100 %}
+                  <div class="progress-bar bg-{{ colors[loop.index0 % 5] }}" role="progressbar" style="width: {{ percentage }}%"></div>
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="col-12">
+              <p class="text-muted text-center">No voyage data yet</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!--end row-->
+{% endblock %}

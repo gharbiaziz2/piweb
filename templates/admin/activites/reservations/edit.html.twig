@@ -1,0 +1,147 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Éditer une Réservation d'Activité - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_activites_list') }}">Gestion des Activités</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_reservation_activites_list') }}">Réservations</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Éditer une Réservation</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Éditer la Réservation d'Activité</h6>
+      </div>
+      <div class="card-body">
+        <!-- Reservation Info -->
+        <div class="mb-4">
+          <div class="row">
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Client</p>
+              <p class="h6">{{ reservation.user.firstName }} {{ reservation.user.lastName }}</p>
+            </div>
+            <div class="col-md-6">
+              <p class="text-muted mb-1">Email</p>
+              <p class="h6">{{ reservation.user.email }}</p>
+            </div>
+          </div>
+        </div>
+
+        {% if errors %}
+          <div class="alert alert-danger" role="alert">
+            <h6>Erreurs:</h6>
+            <ul class="mb-0">
+              {% for field, message in errors %}
+                <li><strong>{{ field }}:</strong> {{ message }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <form method="POST">
+          <!-- User Selection -->
+          <div class="mb-3">
+            <label for="userId" class="form-label">Client</label>
+            <select class="form-select {% if errors.user|default(false) %}is-invalid{% endif %}" id="userId" name="userId">
+              <option value="">Sélectionner un client</option>
+              {% if users|length > 0 %}
+                {% for user in users %}
+                  <option value="{{ user.id }}" {% if reservation.user.id == user.id %}selected{% endif %}>{{ user.firstName }} {{ user.lastName }} ({{ user.email }})</option>
+                {% endfor %}
+              {% endif %}
+            </select>
+            {% if errors.user|default(false) %}
+              <div class="invalid-feedback d-block">{{ errors.user }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Activity Selection -->
+          <div class="mb-3">
+            <label for="activiteId" class="form-label">Activité</label>
+            <select class="form-select {% if errors.activite|default(false) %}is-invalid{% endif %}" id="activiteId" name="activiteId">
+              <option value="">Sélectionner une activité</option>
+              {% if activites|length > 0 %}
+                {% for activite in activites %}
+                  <option value="{{ activite.idActivite }}" {% if reservation.activite.idActivite == activite.idActivite %}selected{% endif %}>{{ activite.nom }} - {{ activite.prix }} TND</option>
+                {% endfor %}
+              {% endif %}
+            </select>
+            {% if errors.activite|default(false) %}
+              <div class="invalid-feedback d-block">{{ errors.activite }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Voyage Selection -->
+          <div class="mb-3">
+            <label for="voyageId" class="form-label">Voyage</label>
+            <select class="form-select {% if errors.voyage|default(false) %}is-invalid{% endif %}" id="voyageId" name="voyageId">
+              <option value="">Sélectionner un voyage</option>
+              {% if voyages|length > 0 %}
+                {% for voyage in voyages %}
+                  <option value="{{ voyage.idVoyage }}" {% if reservation.voyage.idVoyage == voyage.idVoyage %}selected{% endif %}>{{ voyage.typeVoyage }} - {{ voyage.dateDepart|date('d/m/Y') }}</option>
+                {% endfor %}
+              {% endif %}
+            </select>
+            {% if errors.voyage|default(false) %}
+              <div class="invalid-feedback d-block">{{ errors.voyage }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Reservation Date -->
+          <div class="mb-3">
+            <label for="dateReservation" class="form-label">Date de Réservation</label>
+            <input type="datetime-local" class="form-control {% if errors.dateReservation|default(false) %}is-invalid{% endif %}" id="dateReservation" name="dateReservation" 
+              value="{{ reservation.dateReservation|date('Y-m-d\TH:i') }}">
+            {% if errors.dateReservation|default(false) %}
+              <div class="invalid-feedback d-block">{{ errors.dateReservation }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Amount -->
+          <div class="mb-3">
+            <label for="montantTotal" class="form-label">Montant Total (TND)</label>
+            <input type="number" step="0.01" class="form-control {% if errors.montantTotal|default(false) %}is-invalid{% endif %}" id="montantTotal" name="montantTotal" 
+              value="{{ reservation.montantTotal }}">
+            {% if errors.montantTotal|default(false) %}
+              <div class="invalid-feedback d-block">{{ errors.montantTotal }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Status -->
+          <div class="mb-3">
+            <label for="statut" class="form-label">Statut</label>
+            <select class="form-select {% if errors.statut|default(false) %}is-invalid{% endif %}" id="statut" name="statut">
+              <option value="EN_ATTENTE" {% if reservation.statut == 'EN_ATTENTE' %}selected{% endif %}>En Attente</option>
+              <option value="CONFIRMEE" {% if reservation.statut == 'CONFIRMEE' %}selected{% endif %}>Confirmée</option>
+              <option value="ANNULEE" {% if reservation.statut == 'ANNULEE' %}selected{% endif %}>Annulée</option>
+            </select>
+            {% if errors.statut|default(false) %}
+              <div class="invalid-feedback d-block">{{ errors.statut }}</div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bx bx-save"></i> Mettre à Jour
+            </button>
+            <a href="{{ path('admin_reservation_activites_list') }}" class="btn btn-secondary">
+              <i class="bx bx-arrow-back"></i> Annuler
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

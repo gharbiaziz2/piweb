@@ -1,0 +1,110 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Gestion des Réservations d'Activités - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_activites_list') }}">Gestion des Activités</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Réservations d'Activités</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% for message in app.flashes('success') %}
+      <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bx bx-check-circle"></i> {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+
+    {% for message in app.flashes('error') %}
+      <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bx bx-error-circle"></i> {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+
+    <div class="card">
+      <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Réservations d'Activités</h6>
+        <a href="{{ path('admin_reservation_activites_create') }}" class="btn btn-primary btn-sm">
+          <i class="bx bx-plus"></i> Nouvelle Réservation
+        </a>
+      </div>
+      <div class="card-body">
+        {% if reservations|length > 0 %}
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead class="table-light">
+                <tr>
+                  <th>Client</th>
+                  <th>Activité</th>
+                  <th>Voyage</th>
+                  <th>Date de Réservation</th>
+                  <th>Montant (TND)</th>
+                  <th>Statut</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for reservation in reservations %}
+                  <tr>
+                    <td>
+                      <strong>{{ reservation.user.firstName }} {{ reservation.user.lastName }}</strong>
+                      <br>
+                      <small class="text-muted">{{ reservation.user.email }}</small>
+                    </td>
+                    <td>{{ reservation.activite.nom }}</td>
+                    <td>{{ reservation.voyage.typeVoyage }}</td>
+                    <td>{{ reservation.dateReservation|date('d/m/Y H:i') }}</td>
+                    <td>
+                      <span class="badge bg-success">{{ reservation.montantTotal }}</span>
+                    </td>
+                    <td>
+                      {% if reservation.statut == 'EN_ATTENTE' %}
+                        <span class="badge bg-warning text-dark">En Attente</span>
+                      {% elseif reservation.statut == 'CONFIRMEE' %}
+                        <span class="badge bg-success">Confirmée</span>
+                      {% elseif reservation.statut == 'ANNULEE' %}
+                        <span class="badge bg-danger">Annulée</span>
+                      {% else %}
+                        <span class="badge bg-secondary">{{ reservation.statut|replace({'_': ' '})|upper }}</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <div class="d-flex gap-2">
+                        <a href="{{ path('admin_reservation_activites_edit', {'id': reservation.idReservationActivite}) }}" class="btn btn-warning btn-sm" title="Modifier">
+                          <i class="bx bx-edit"></i>
+                        </a>
+                        <form method="POST" action="{{ path('admin_reservation_activites_delete', {'id': reservation.idReservationActivite}) }}" style="display: inline;" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette réservation?');">
+                          <button type="submit" class="btn btn-danger btn-sm" title="Supprimer">
+                            <i class="bx bx-trash"></i>
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="alert alert-info text-center py-4" role="alert">
+            <i class="bx bx-info-circle"></i>
+            <p class="mb-0">Aucune réservation d'activité trouvée.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

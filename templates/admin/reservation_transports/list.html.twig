@@ -1,0 +1,117 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Transport Reservations{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="page-head">
+    <h1 class="page-title">Transport Reservations</h1>
+    <ol class="breadcrumb">
+      <li><a href="{{ path('admin_dashboard') }}">Dashboard</a></li>
+      <li class="active">Transport Reservations</li>
+    </ol>
+  </div>
+
+  <div class="page-body">
+    <!-- Flash Messages -->
+    {% for type, messages in app.flashes %}
+      {% for message in messages %}
+        <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade in" role="alert">
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endfor %}
+
+    <!-- Action Buttons -->
+    <div class="row mb-3">
+      <div class="col-md-12">
+        <a href="{{ path('admin_reservation_transports_create') }}" class="btn btn-primary">
+          <i class="zmdi zmdi-plus"></i> New Reservation
+        </a>
+      </div>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="row mb-3">
+      <div class="col-md-12">
+        <div class="card">
+          <div class="card-body">
+            <form method="GET" class="form-inline">
+              <div class="form-group flex-grow-1" style="margin-right: 10px;">
+                <input type="text" name="search" class="form-control" style="width: 100%;" placeholder="Search by user email or status..." value="{{ search }}">
+              </div>
+              <div class="form-group" style="margin-right: 10px;">
+                <select name="sort" class="form-control">
+                  <option value="">Sort</option>
+                  <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+                  <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-info">Filter</button>
+              <a href="{{ path('admin_reservation_transports_list') }}" class="btn btn-default" style="margin-left: 10px;">Reset</a>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reservations Table -->
+    {% if reservations|length > 0 %}
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>User Email</th>
+                <th>Reservation Date</th>
+                <th>Total Price</th>
+                <th>Status</th>
+                <th>Phone Number</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for reservation in reservations %}
+                <tr>
+                  <td>{{ reservation.idReservationTransport }}</td>
+                  <td>{{ reservation.user.email }}</td>
+                  <td>{{ reservation.dateReservation.format('Y-m-d') }}</td>
+                  <td>${{ reservation.prixTotal }}</td>
+                  <td>
+                    <span class="label {% if reservation.statut == 'CONFIRMEE' %}label-success{% elseif reservation.statut == 'EN_ATTENTE' %}label-warning{% else %}label-danger{% endif %}">
+                      {{ reservation.statut }}
+                    </span>
+                  </td>
+                  <td>{{ reservation.phoneNumber ?? '-' }}</td>
+                  <td>
+                    <a href="{{ path('admin_reservation_transports_show', { id: reservation.idReservationTransport }) }}" class="btn btn-xs btn-info">
+                      <i class="zmdi zmdi-eye"></i> View
+                    </a>
+                    <a href="{{ path('admin_reservation_transports_edit', { id: reservation.idReservationTransport }) }}" class="btn btn-xs btn-warning">
+                      <i class="zmdi zmdi-edit"></i> Edit
+                    </a>
+                    <form method="POST" action="{{ path('admin_reservation_transports_delete', { id: reservation.idReservationTransport }) }}" style="display: inline;" onsubmit="return confirm('Are you sure?');">
+                      <input type="hidden" name="_token" value="{{ csrf_token('delete_' ~ reservation.idReservationTransport) }}">
+                      <button type="submit" class="btn btn-xs btn-danger">
+                        <i class="zmdi zmdi-delete"></i> Delete
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <div class="alert alert-info">
+        <i class="zmdi zmdi-info"></i> No transport reservations found. <a href="{{ path('admin_reservation_transports_create') }}">Create one now</a>.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

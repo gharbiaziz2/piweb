@@ -1,0 +1,105 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Détails Destination - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_destinations_list') }}">Gestion des Destinations</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Détails</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">{% if destination is defined and destination %}{{ destination.paysDepart }} → {{ destination.paysArrivee }}{% else %}Destination{% endif %}</h6>
+      </div>
+      <div class="card-body">
+        {% if destination is defined and destination %}
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <h6 class="text-muted mb-2">Pays de Départ</h6>
+              <p class="h5">{{ destination.paysDepart }}</p>
+            </div>
+            <div class="col-md-6">
+              <h6 class="text-muted mb-2">Pays d'Arrivée</h6>
+              <p class="h5">{{ destination.paysArrivee }}</p>
+            </div>
+          </div>
+
+          {% if destination.description %}
+            <div class="mb-4">
+              <h6 class="text-muted mb-2">Description</h6>
+              <p>{{ destination.description }}</p>
+            </div>
+          {% endif %}
+
+          <div class="mb-4">
+            <h6 class="text-muted mb-3">Voyages liés</h6>
+            {% if destination.voyages is not empty %}
+              <div class="table-responsive">
+                <table class="table table-hover">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Nom du Voyage</th>
+                      <th>Date Départ</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for voyage in destination.voyages %}
+                      <tr>
+                        <td>{{ voyage.idVoyage }}</td>
+                        <td>{{ voyage.typeVoyage }}</td>
+                        <td>{% if voyage.dateDepart %}{{ voyage.dateDepart|date('d/m/Y') }}{% else %}N/A{% endif %}</td>
+                        <td>
+                          <a href="{{ path('admin_voyages_show', {voyageId: voyage.idVoyage}) }}" class="btn btn-sm btn-info">
+                            <i class="bx bx-show"></i> Voir
+                          </a>
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="text-muted">Aucun voyage lié à cette destination</p>
+            {% endif %}
+          </div>
+
+          <div class="d-flex gap-2">
+            <a href="{{ path('admin_destinations_edit', {destinationId: destination.idDestination}) }}" class="btn btn-warning">
+              <i class="bx bx-edit"></i> Modifier
+            </a>
+            <a href="{{ path('admin_destinations_list') }}" class="btn btn-secondary">
+              <i class="bx bx-arrow-back"></i> Retour
+            </a>
+            <form method="POST" action="{{ path('admin_destinations_delete', {destinationId: destination.idDestination}) }}" style="display:inline;" 
+              onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette destination ?');">
+              <button type="submit" class="btn btn-danger">
+                <i class="bx bx-trash"></i> Supprimer
+              </button>
+            </form>
+          </div>
+        {% else %}
+          <div class="alert alert-warning" role="alert">
+            Destination non trouvée
+          </div>
+          <a href="{{ path('admin_destinations_list') }}" class="btn btn-secondary">
+            <i class="bx bx-arrow-back"></i> Retour à la liste
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

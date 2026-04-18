@@ -1,0 +1,68 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Mes Réservations de Voyages - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row mb-5">
+    <div class="col-12">
+      <h1 class="display-4 text-primary mb-3">Mes Réservations de Voyages</h1>
+      <p class="lead text-muted">Gestionnez vos réservations et suivez votre voyage</p>
+    </div>
+  </div>
+
+  {% if reservations is empty %}
+    <div class="alert alert-info" role="alert">
+      <i class="fas fa-info-circle"></i> Vous n'avez aucune réservation de voyage pour le moment.
+      <a href="{{ path('app_voyages') }}" class="alert-link">Réserver un voyage maintenant</a>
+    </div>
+  {% else %}
+    <div class="row">
+      {% for reservation in reservations %}
+        <div class="col-12 mb-4">
+          <div class="card border-0 shadow-sm reservation-card">
+            <div class="card-body">
+              <div class="row align-items-center">
+                <div class="col-12 col-md-6">
+                  <h5 class="card-title mb-2">Réservation #{{ reservation.idReservationVoyage }}</h5>
+                  <p class="text-muted mb-2">
+                    <i class="fas fa-calendar"></i>
+                    Réservée le : {{ reservation.dateReservation | date('d/m/Y') }}
+                  </p>
+                  <p class="mb-0">
+                    <span class="badge 
+                      {% if reservation.statut == 'EN_ATTENTE' %}bg-warning{% elseif reservation.statut == 'CONFIRMEE' %}bg-success{% else %}bg-danger{% endif %}">
+                      {{ reservation.statut }}
+                    </span>
+                  </p>
+                </div>
+                <div class="col-12 col-md-3">
+                  <p class="text-muted mb-0">Montant Total</p>
+                  <h4 class="text-primary mb-0">{{ reservation.montantTotal | number_format(2, ',', ' ') }} TND</h4>
+                </div>
+                <div class="col-12 col-md-3 text-md-end">
+                  <button class="btn btn-primary btn-sm mb-2 w-100">
+                    <i class="fas fa-eye"></i> Voir détails
+                  </button>
+                  <button class="btn btn-outline-danger btn-sm w-100">
+                    <i class="fas fa-times"></i> Annuler
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  .reservation-card {
+    transition: all 0.3s ease;
+  }
+  .reservation-card:hover {
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1) !important;
+  }
+</style>
+{% endblock %}

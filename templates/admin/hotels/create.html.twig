@@ -1,0 +1,92 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Créer un Hôtel - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_hotels_list') }}">Gestion des Hôtels</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Créer un Hôtel</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Créer un Nouvel Hôtel</h6>
+      </div>
+      <div class="card-body">
+        {% if errors %}
+          <div class="alert alert-danger" role="alert">
+            <h6>Erreurs de Validation:</h6>
+            <ul class="mb-0">
+              {% for field, message in errors %}
+                <li><strong>{{ field }}:</strong> {{ message }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="nom" class="form-label">Nom de l'Hôtel *</label>
+              <input type="text" class="form-control {% if errors.nom|default(false) %}is-invalid{% endif %}" id="nom" name="nom">
+              {% if errors.nom|default(false) %}<div class="invalid-feedback d-block">{{ errors.nom }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="ville" class="form-label">Ville *</label>
+              <input type="text" class="form-control {% if errors.ville|default(false) %}is-invalid{% endif %}" id="ville" name="ville">
+              {% if errors.ville|default(false) %}<div class="invalid-feedback d-block">{{ errors.ville }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="pays" class="form-label">Pays *</label>
+              <input type="text" class="form-control {% if errors.pays|default(false) %}is-invalid{% endif %}" id="pays" name="pays">
+              {% if errors.pays|default(false) %}<div class="invalid-feedback d-block">{{ errors.pays }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="prix_nuit" class="form-label">Prix par Nuit (DT) *</label>
+              <input type="number" class="form-control {% if errors.prix_nuit|default(false) %}is-invalid{% endif %}" id="prix_nuit" name="prix_nuit">
+              {% if errors.prix_nuit|default(false) %}<div class="invalid-feedback d-block">{{ errors.prix_nuit }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="description" class="form-label">Description</label>
+              <textarea class="form-control" id="description" name="description" rows="4"></textarea>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-12">
+              <label for="image" class="form-label">Image de l'Hôtel</label>
+              <input type="file" class="form-control" id="image" name="image" accept="image/*">
+              <small class="text-muted">JPG, PNG, etc. (Max. 5 Mo)</small>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-12">
+              <button type="submit" class="btn btn-primary">
+                <i class="bx bx-save me-2"></i>Créer l'Hôtel
+              </button>
+              <a href="{{ path('admin_hotels_list') }}" class="btn btn-secondary ms-2">Annuler</a>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

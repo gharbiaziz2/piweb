@@ -1,0 +1,234 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Hotels - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5 hotel-list-page">
+  <section class="hotel-hero rounded-lg shadow-sm mb-5">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <span class="hero-kicker">Stay Collection</span>
+        <h1 class="display-4 mb-3">Find a hotel that fits the trip you actually want.</h1>
+        <p class="lead mb-0">Browse partner hotels, compare nightly prices, and jump straight into rooms, favorites, and reactions in one place.</p>
+      </div>
+      <div class="col-lg-5 mt-4 mt-lg-0">
+        <div class="hero-stats">
+          <div class="hero-stat-card">
+            <span class="hero-stat-value">{{ hotels|length }}</span>
+            <span class="hero-stat-label">Available hotels</span>
+          </div>
+          <div class="hero-stat-card">
+            <span class="hero-stat-value">24/7</span>
+            <span class="hero-stat-label">Trip inspiration</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {% if hotels is empty %}
+    <div class="empty-state shadow-sm rounded-lg text-center">
+      <div class="empty-icon"><i class="fas fa-hotel"></i></div>
+      <h2 class="h4 mb-2">No hotels available right now</h2>
+      <p class="text-muted mb-0">Check back soon for new stays and room availability.</p>
+    </div>
+  {% else %}
+    <div class="row">
+      {% for hotel in hotels %}
+        <div class="col-md-6 col-xl-4 mb-4">
+          <article class="hotel-card card border-0 shadow-sm h-100">
+            <div class="hotel-card-media">
+              {% if hotel.image %}
+                <img src="{{ hotel.image }}" class="card-img-top" alt="{{ hotel.nom }}">
+              {% else %}
+                <div class="hotel-card-placeholder">
+                  <i class="fas fa-hotel"></i>
+                </div>
+              {% endif %}
+              <div class="hotel-card-price">{{ hotel.prixNuit }} DT<span>/night</span></div>
+            </div>
+
+            <div class="card-body d-flex flex-column">
+              <div class="mb-3">
+                <p class="hotel-card-location mb-2">
+                  <i class="fas fa-map-marker-alt mr-2"></i>{{ hotel.ville }}, {{ hotel.pays }}
+                </p>
+                <h2 class="h4 hotel-card-title mb-0">{{ hotel.nom }}</h2>
+              </div>
+
+              {% if hotel.description %}
+                <p class="text-muted hotel-card-description mb-3">
+                  {{ hotel.description[:110] }}{% if hotel.description|length > 110 %}...{% endif %}
+                </p>
+              {% else %}
+                <p class="text-muted hotel-card-description mb-3">
+                  Comfortable stay options, curated for travelers who want an easy booking experience.
+                </p>
+              {% endif %}
+
+              <div class="hotel-card-actions-top mb-3">
+                {% include 'hotels/_reaction_buttons.html.twig' with {hotel: hotel, hotelReactionMap: hotelReactionMap, buttonClass: 'btn-sm'} %}
+              </div>
+
+              <div class="mt-auto">
+                <div class="mb-2">
+                  {% include 'hotels/_favorite_button.html.twig' with {hotel: hotel, favoriteHotelIds: favoriteHotelIds, buttonClass: 'w-100'} %}
+                </div>
+                <a href="{{ path('app_hotels_show', {'hotelId': hotel.idHotel}) }}" class="btn btn-primary w-100">
+                  <i class="fas fa-door-open mr-2"></i>Explore rooms
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  .hotel-list-page .hotel-hero {
+    background: linear-gradient(135deg, rgba(17, 59, 95, 0.96), rgba(22, 128, 155, 0.9));
+    color: #fff;
+    padding: 3rem;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .hotel-list-page .hotel-hero::after {
+    content: "";
+    position: absolute;
+    right: -70px;
+    top: -60px;
+    width: 220px;
+    height: 220px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 50%;
+  }
+
+  .hotel-list-page .hero-kicker {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .hotel-list-page .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .hotel-list-page .hero-stat-card {
+    padding: 1.25rem;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(6px);
+  }
+
+  .hotel-list-page .hero-stat-value {
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .hotel-list-page .hero-stat-label {
+    display: block;
+    margin-top: 0.45rem;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .hotel-list-page .hotel-card {
+    border-radius: 22px;
+    overflow: hidden;
+    transition: transform 0.28s ease, box-shadow 0.28s ease;
+  }
+
+  .hotel-list-page .hotel-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 42px rgba(20, 33, 61, 0.14) !important;
+  }
+
+  .hotel-list-page .hotel-card-media {
+    position: relative;
+  }
+
+  .hotel-list-page .hotel-card img,
+  .hotel-list-page .hotel-card-placeholder {
+    height: 240px;
+    width: 100%;
+    object-fit: cover;
+  }
+
+  .hotel-list-page .hotel-card-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #dbeafe, #eff6ff);
+    color: #2563eb;
+    font-size: 4rem;
+  }
+
+  .hotel-list-page .hotel-card-price {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    background: rgba(255, 255, 255, 0.95);
+    color: #0f766e;
+    padding: 0.65rem 0.95rem;
+    border-radius: 14px;
+    font-weight: 700;
+    box-shadow: 0 10px 30px rgba(15, 118, 110, 0.16);
+  }
+
+  .hotel-list-page .hotel-card-price span {
+    margin-left: 0.3rem;
+    color: #64748b;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  .hotel-list-page .hotel-card-location {
+    color: #0f766e;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .hotel-list-page .hotel-card-title {
+    color: #12324a;
+  }
+
+  .hotel-list-page .hotel-card-description {
+    min-height: 66px;
+  }
+
+  .hotel-list-page .empty-state {
+    padding: 4rem 2rem;
+    background: linear-gradient(180deg, #f8fafc, #eef6ff);
+  }
+
+  .hotel-list-page .empty-icon {
+    width: 90px;
+    height: 90px;
+    margin: 0 auto 1rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #dbeafe;
+    color: #2563eb;
+    font-size: 2.2rem;
+  }
+
+  @media (max-width: 767.98px) {
+    .hotel-list-page .hotel-hero {
+      padding: 2rem 1.5rem;
+    }
+  }
+</style>
+{% endblock %}

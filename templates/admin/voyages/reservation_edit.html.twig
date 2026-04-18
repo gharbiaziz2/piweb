@@ -1,0 +1,122 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}Modifier une Réservation - Admin{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
+  <div class="page-content">
+    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
+      <div class="breadcrumb-title pe-3">Admin</div>
+      <div class="ps-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb mb-0 p-0">
+            <li class="breadcrumb-item"><a href="{{ path('admin_dashboard') }}"><i class="bx bx-home-alt"></i> Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_voyages_list') }}">Gestion des Voyages</a></li>
+            <li class="breadcrumb-item"><a href="{{ path('admin_voyage_reservations', {'voyageId': reservation.voyage.idVoyage}) }}">Réservations</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Modifier Réservation #{{ reservation.idReservationVoyage }}</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Voyage: {{ reservation.voyage.typeVoyage }}</h6>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-3">
+            <p class="text-muted mb-1">Client</p>
+            <p class="h6">{{ reservation.user.firstName }} {{ reservation.user.lastName }}</p>
+            <small class="text-muted">{{ reservation.user.email }}</small>
+          </div>
+          <div class="col-md-3">
+            <p class="text-muted mb-1">Date Départ</p>
+            <p class="h6">{{ reservation.voyage.dateDepart | date('d/m/Y') }}</p>
+          </div>
+          <div class="col-md-3">
+            <p class="text-muted mb-1">Date Retour</p>
+            <p class="h6">{{ reservation.voyage.dateRetour | date('d/m/Y') }}</p>
+          </div>
+          <div class="col-md-3">
+            <p class="text-muted mb-1">Prix Unitaire (TND)</p>
+            <p class="h6">{{ reservation.voyage.prix | number_format(2, ',', ' ') }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header py-3">
+        <h6 class="mb-0">Modifier Réservation #{{ reservation.idReservationVoyage }}</h6>
+      </div>
+      <div class="card-body">
+        {% if errors %}
+          <div class="alert alert-danger" role="alert">
+            <h6>Erreurs:</h6>
+            <ul class="mb-0">
+              {% for field, message in errors %}
+                <li><strong>{{ field }}:</strong> {{ message }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <form method="POST">
+          <div class="mb-3">
+            <label for="montantTotal" class="form-label">Montant Total (TND) *</label>
+            <input type="number" class="form-control {% if errors.montant_total|default(false) %}is-invalid{% endif %}" 
+              id="montantTotal" name="montantTotal" value="{% if reservation is defined %}{{ reservation.getMontantTotal() }}{% endif %}">
+            {% if errors.montant_total|default(false) %}
+              <div class="invalid-feedback d-block">{{ errors.montant_total }}</div>
+            {% endif %}
+            <small class="text-muted">Montant pour l'ensemble de la réservation</small>
+          </div>
+
+          <div class="mb-3">
+            <label for="statut" class="form-label">Statut *</label>
+            <select class="form-select {% if errors.statut|default(false) %}is-invalid{% endif %}" id="statut" name="statut">
+              <option value="EN_ATTENTE" {% if reservation.statut == 'EN_ATTENTE' %}selected{% endif %}>En Attente</option>
+              <option value="CONFIRMEE" {% if reservation.statut == 'CONFIRMEE' %}selected{% endif %}>Confirmée</option>
+              <option value="ANNULEE" {% if reservation.statut == 'ANNULEE' %}selected{% endif %}>Annulée</option>
+            </select>
+            {% if errors.statut|default(false) %}
+              <div class="invalid-feedback d-block">{{ errors.statut }}</div>
+            {% endif %}
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <p class="text-muted mb-2">Informations de Réservation</p>
+              <table class="table table-sm">
+                <tr>
+                  <td><strong>Date Création:</strong></td>
+                  <td>{{ reservation.dateReservation | date('d/m/Y H:i') }}</td>
+                </tr>
+                <tr>
+                  <td><strong>Statut Actuel:</strong></td>
+                  <td>
+                    {% set statut_map = {'EN_ATTENTE': 'warning', 'CONFIRMEE': 'success', 'ANNULEE': 'danger'} %}
+                    <span class="badge bg-{{ statut_map[reservation.statut] }}">
+                      {{ reservation.statut }}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bx bx-save"></i> Enregistrer les Modifications
+            </button>
+            <a href="{{ path('admin_voyage_reservations', {'voyageId': reservation.voyage.idVoyage}) }}" class="btn btn-secondary">
+              <i class="bx bx-x"></i> Annuler
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

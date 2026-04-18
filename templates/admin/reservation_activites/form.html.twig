@@ -1,0 +1,217 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block title %}{% if is_edit is defined and is_edit %}Edit{% else %}Create{% endif %} Activity Reservation{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="page-head">
+    <h1 class="page-title">{% if is_edit is defined and is_edit %}Edit{% else %}Create{% endif %} Activity Reservation</h1>
+    <ol class="breadcrumb">
+      <li><a href="{{ path('admin_dashboard') }}">Dashboard</a></li>
+      <li><a href="{{ path('admin_reservation_activites_list') }}">Activity Reservations</a></li>
+      <li class="active">{% if is_edit is defined and is_edit %}Edit{% else %}Create{% endif %}</li>
+    </ol>
+  </div>
+
+  <div class="page-body">
+    {% for type, messages in app.flashes %}
+      {% for message in messages %}
+        <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade in" role="alert">
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endfor %}
+
+    <div class="row">
+      <div class="col-md-8">
+        <div class="card">
+          <div class="card-head">
+            <header>Reservation Details</header>
+          </div>
+          <div class="card-body">
+            <form method="POST" class="form-horizontal">
+              <!-- User Field -->
+              <div class="form-group {% if errors is defined and errors['user'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">User <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <select name="user" class="form-control" {% if is_edit is defined and is_edit %}disabled{% endif %}>
+                    <option value="">-- Select User --</option>
+                    {% if users is defined and users is not empty %}
+                      {% for user in users %}
+                        <option value="{{ user.id }}" {% if is_edit is defined and is_edit and attribute(reservation, 'user') and attribute(reservation, 'user').id == user.id %}selected{% endif %}>
+                          {{ user.email }}
+                        </option>
+                      {% endfor %}
+                    {% else %}
+                      <option value="" disabled>No users available</option>
+                    {% endif %}
+                  </select>
+                  {% if errors is defined and errors['user'] is defined and errors['user'] is not empty %}
+                    <span class="help-block">
+                      {% for error in errors['user'] %}
+                        <div>{{ error }}</div>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Voyage Field -->
+              <div class="form-group {% if errors is defined and errors['voyage'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Voyage <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <select name="voyage" class="form-control">
+                    <option value="">-- Select Voyage --</option>
+                    {% if voyages is defined and voyages is not empty %}
+                      {% for voyage in voyages %}
+                        <option value="{{ voyage.idVoyage }}" {% if is_edit is defined and is_edit and attribute(reservation, 'voyage') and attribute(reservation, 'voyage').idVoyage == voyage.idVoyage %}selected{% endif %}>
+                          {{ voyage.typeVoyage }}
+                        </option>
+                      {% endfor %}
+                    {% else %}
+                      <option value="" disabled>No voyages available</option>
+                    {% endif %}
+                  </select>
+                  {% if errors is defined and errors['voyage'] is defined and errors['voyage'] is not empty %}
+                    <span class="help-block">
+                      {% for error in errors['voyage'] %}
+                        <div>{{ error }}</div>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Activity Field -->
+              <div class="form-group {% if errors is defined and errors['activite'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Activity <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <select name="activite" class="form-control">
+                    <option value="">-- Select Activity --</option>
+                    {% if activites is defined and activites is not empty %}
+                      {% for activite in activites %}
+                        <option value="{{ activite.idActivite }}" {% if is_edit is defined and is_edit and attribute(reservation, 'activite') and attribute(reservation, 'activite').idActivite == activite.idActivite %}selected{% endif %}>
+                          {{ activite.nom }} (${{ activite.prix }})
+                        </option>
+                      {% endfor %}
+                    {% else %}
+                      <option value="" disabled>No activities available</option>
+                    {% endif %}
+                  </select>
+                  {% if errors is defined and errors['activite'] is defined and errors['activite'] is not empty %}
+                    <span class="help-block">
+                      {% for error in errors['activite'] %}
+                        <div>{{ error }}</div>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Reservation Date Field -->
+              <div class="form-group {% if errors is defined and errors['date_reservation'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Reservation Date <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <input type="date" name="date_reservation" class="form-control" 
+                    value="{% if is_edit is defined and is_edit and attribute(reservation, 'dateReservation') %}{{ attribute(reservation, 'dateReservation').format('Y-m-d') }}{% endif %}">
+                  {% if errors is defined and errors['date_reservation'] is defined and errors['date_reservation'] is not empty %}
+                    <span class="help-block">
+                      {% for error in errors['date_reservation'] %}
+                        <div>{{ error }}</div>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Total Amount Field -->
+              <div class="form-group {% if errors is defined and errors['montant_total'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Total Amount <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <input type="text" name="montant_total" class="form-control" pattern="^\d+(\.\d{1,2})?$" 
+                    value="{% if is_edit is defined and is_edit and attribute(reservation, 'montantTotal') %}{{ attribute(reservation, 'montantTotal') }}{% endif %}">
+                  <small class="text-muted">Format: 00.00</small>
+                  {% if errors is defined and errors['montant_total'] is defined and errors['montant_total'] is not empty %}
+                    <span class="help-block">
+                      {% for error in errors['montant_total'] %}
+                        <div>{{ error }}</div>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Status Field -->
+              <div class="form-group {% if errors is defined and errors['statut'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Status <span class="text-danger">*</span></label>
+                <div class="col-sm-9">
+                  <select name="statut" class="form-control">
+                    <option value="EN_ATTENTE" {% if is_edit is defined and is_edit and attribute(reservation, 'statut') and attribute(reservation, 'statut') == 'EN_ATTENTE' %}selected{% endif %}>Pending</option>
+                    <option value="CONFIRMEE" {% if is_edit is defined and is_edit and attribute(reservation, 'statut') and attribute(reservation, 'statut') == 'CONFIRMEE' %}selected{% endif %}>Confirmed</option>
+                    <option value="ANNULEE" {% if is_edit is defined and is_edit and attribute(reservation, 'statut') and attribute(reservation, 'statut') == 'ANNULEE' %}selected{% endif %}>Cancelled</option>
+                  </select>
+                  {% if errors is defined and errors['statut'] is defined and errors['statut'] is not empty %}
+                    <span class="help-block">
+                      {% for error in errors['statut'] %}
+                        <div>{{ error }}</div>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Phone Number Field -->
+              <div class="form-group {% if errors is defined and errors['phone_number'] is defined %}has-error{% endif %}">
+                <label class="col-sm-3 control-label">Phone Number</label>
+                <div class="col-sm-9">
+                  <input type="tel" name="phone_number" class="form-control" 
+                    value="{% if is_edit is defined and is_edit and attribute(reservation, 'phoneNumber') %}{{ attribute(reservation, 'phoneNumber') }}{% endif %}">
+                  <small class="text-muted">Optional. Format: +XXXXXXXX or 8+ digits</small>
+                  {% if errors is defined and errors['phone_number'] is defined and errors['phone_number'] is not empty %}
+                    <span class="help-block">
+                      {% for error in errors['phone_number'] %}
+                        <div>{{ error }}</div>
+                      {% endfor %}
+                    </span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="col-sm-offset-3 col-sm-9">
+                  <button type="submit" class="btn btn-primary">
+                    <i class="zmdi zmdi-save"></i> {% if is_edit is defined and is_edit %}Update{% else %}Create{% endif %}
+                  </button>
+                  <a href="{{ path('admin_reservation_activites_list') }}" class="btn btn-default">
+                    <i class="zmdi zmdi-close"></i> Cancel
+                  </a>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="card">
+          <div class="card-head">
+            <header>Validation Rules</header>
+          </div>
+          <div class="card-body">
+            <p><strong>User:</strong> Required</p>
+            <p><strong>Voyage:</strong> Required</p>
+            <p><strong>Activity:</strong> Required</p>
+            <p><strong>Reservation Date:</strong> Required date field</p>
+            <p><strong>Total Amount:</strong> Required, must be > 0, format: XX.XX</p>
+            <p><strong>Status:</strong> Must be one of: Pending, Confirmed, Cancelled</p>
+            <p><strong>Phone Number:</strong> Optional, 8+ digits if provided</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

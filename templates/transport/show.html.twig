@@ -1,0 +1,216 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}{{ transport.compagnie }} - Transport{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row">
+    <div class="col-12 mb-4">
+      <a href="{{ path('app_transports') }}" class="btn btn-outline-primary btn-sm mb-3">
+        <i class="fas fa-arrow-left"></i> Retour
+      </a>
+      <h1 class="display-4 text-primary">{{ transport.compagnie }}</h1>
+      <p class="lead text-muted">
+        <span class="badge bg-primary">{{ transport.typeTransport }}</span>
+      </p>
+    </div>
+  </div>
+
+  <div class="row mb-4">
+    <div class="col-12 col-lg-8">
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h4 class="card-title mb-4">Détails du Transport</h4>
+          
+          <div class="row mb-4">
+            <div class="col-12 col-md-6">
+              <div class="info-box">
+                <i class="fas fa-map-pin text-primary fa-2x mb-2"></i>
+                <h6 class="text-muted">Itinéraire</h6>
+                <p class="h6 mb-0">{{ transport.paysDepart }} <i class="fas fa-arrow-right"></i> {{ transport.paysArrivee }}</p>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="info-box">
+                <i class="fas fa-door-open text-success fa-2x mb-2"></i>
+                <h6 class="text-muted">Places Disponibles</h6>
+                <p class="h6 mb-0">{{ transport.nbrPlaces }} places</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="row mb-4">
+            <div class="col-12 col-md-6">
+              <div class="info-box">
+                <i class="fas fa-calendar-alt text-info fa-2x mb-2"></i>
+                <h6 class="text-muted">Date de Départ</h6>
+                <p class="h6 mb-0">{{ transport.dateDepart | date('d/m/Y') }}</p>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="info-box">
+                <i class="fas fa-calendar-check text-warning fa-2x mb-2"></i>
+                <h6 class="text-muted">Date de Retour</h6>
+                <p class="h6 mb-0">{{ transport.dateRetour | date('d/m/Y') }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="transport-type-info">
+            <h5 class="mb-3">Type de Transport</h5>
+            <p class="mb-0">
+              {% if transport.typeTransport in ['VOL', 'AVION', 'PLANE'] %}
+                <i class="fas fa-plane fa-2x text-primary mb-2"></i><br>
+                Compagnie aérienne offrant des vols confortables vers votre destination avec tous les services à bord.
+              {% elseif transport.typeTransport == 'VOITURE' %}
+                <i class="fas fa-car fa-2x text-info mb-2"></i><br>
+                Service de location de voiture avec chauffeur pour vous assurer le confort et la sécurité.
+              {% elseif transport.typeTransport == 'TAXI' %}
+                <i class="fas fa-taxi fa-2x text-warning mb-2"></i><br>
+                Service de taxi fiable pour vos déplacements dans la région.
+              {% elseif transport.typeTransport == 'BATEAU' %}
+                <i class="fas fa-ship fa-2x text-success mb-2"></i><br>
+                Croisière maritime offrant une expérience unique et mémorable.
+              {% else %}
+                <i class="fas fa-motorcycle fa-2x text-danger mb-2"></i><br>
+                Service de transport sur deux-roues pour les amateurs d'aventure.
+              {% endif %}
+            </p>
+          </div>
+
+          {% if isPlaneTransport %}
+            <div class="aviationstack-box mt-4">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h5 class="mb-0"><i class="fas fa-plane-departure text-primary"></i> Aviationstack</h5>
+                <span class="badge bg-primary">Matching flights only</span>
+              </div>
+
+              {% if matchingFlights is not empty %}
+                <div class="mt-4">
+                  <h6 class="mb-3">Vols correspondant a la destination</h6>
+                  <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                      <thead>
+                        <tr>
+                          <th>Compagnie</th>
+                          <th>Vol</th>
+                          <th>Depart</th>
+                          <th>Arrivee</th>
+                          <th>Statut</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% for flight in matchingFlights %}
+                          <tr>
+                            <td>
+                              <strong>{{ flight.airlineName }}</strong><br>
+                              <small class="text-muted">{{ flight.airlineIata }}</small>
+                            </td>
+                            <td>
+                              <strong>{{ flight.flightIata != '-' ? flight.flightIata : flight.flightNumber }}</strong>
+                            </td>
+                            <td>
+                              <div>{{ flight.departureAirport }}</div>
+                              <small class="text-muted">{{ flight.departureIata }}{% if flight.departureScheduled %} | {{ flight.departureScheduled|slice(0, 16)|replace({'T': ' '}) }}{% endif %}</small>
+                            </td>
+                            <td>
+                              <div>{{ flight.arrivalAirport }}</div>
+                              <small class="text-muted">{{ flight.arrivalIata }}{% if flight.arrivalScheduled %} | {{ flight.arrivalScheduled|slice(0, 16)|replace({'T': ' '}) }}{% endif %}</small>
+                            </td>
+                            <td><span class="badge bg-info">{{ flight.status }}</span></td>
+                          </tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              {% elseif aviationError %}
+                <div class="alert alert-warning mb-0">
+                  Aviationstack n a pas pu charger les donnees: {{ aviationError }}
+                </div>
+              {% else %}
+                <div class="alert alert-info mb-0">
+                  Aucun vol Aviationstack ne correspond actuellement a {{ transport.paysDepart }} -> {{ transport.paysArrivee }}.
+                </div>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <div class="card border-0 shadow-lg sticky-top" style="top: 20px;">
+        <div class="card-body">
+          <div class="price-box mb-4">
+            <p class="text-muted mb-2">Prix total</p>
+            <h2 class="text-primary mb-0">{{ transport.prix | number_format(2, ',', ' ') }} TND</h2>
+          </div>
+
+          <hr class="my-4">
+
+          <h5 class="mb-3">Réserver votre place</h5>
+          
+          {% if transport.nbrPlaces <= 0 %}
+            <div class="alert alert-danger text-center" role="alert">
+              <i class="fas fa-exclamation-circle"></i>
+              <strong>Pas de place disponible</strong>
+            </div>
+          {% else %}
+            <form method="POST" action="{{ path('app_transport_reserve', {id: transport.idTransport}) }}">
+              <div class="mb-3">
+                <label class="form-label">Nombre de places</label>
+                <input type="number" class="form-control" name="nombrePlaces" min="1" max="{{ transport.nbrPlaces }}" value="1" required>
+                <small class="text-muted">{{ transport.nbrPlaces }} places disponibles</small>
+              </div>
+
+              <button type="submit" class="btn btn-success btn-lg w-100 rounded-pill mb-2">
+                <i class="fas fa-check"></i> Réserver
+              </button>
+              
+              <button type="submit" formaction="{{ path('app_transport_checkout', {id: transport.idTransport}) }}" class="btn btn-primary btn-lg w-100 rounded-pill mb-2">
+                <i class="fas fa-credit-card"></i> Payer en ligne avec Stripe
+              </button>
+
+              <button type="button" class="btn btn-outline-primary btn-lg w-100 rounded-pill">
+                <i class="fas fa-heart"></i> Ajouter aux favoris
+              </button>
+            </form>
+          {% endif %}
+
+          <p class="text-center text-muted mt-3 small">
+            <i class="fas fa-shield-alt"></i> Paiement sécurisé garantie
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .info-box {
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    margin-bottom: 15px;
+  }
+  .price-box {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 8px;
+  }
+  .transport-type-info {
+    background: #f0f7ff;
+    padding: 20px;
+    border-radius: 8px;
+    border-left: 4px solid #667eea;
+  }
+  .aviationstack-box {
+    background: linear-gradient(180deg, #f7fbff 0%, #edf6ff 100%);
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #cfe2ff;
+  }
+</style>
+{% endblock %}

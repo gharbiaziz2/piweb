@@ -1,0 +1,185 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Mes Reservations - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5 reservation-page">
+  <section class="reservation-hero rounded-lg shadow-sm mb-5">
+    <div class="row align-items-center">
+      <div class="col-lg-8">
+        <span class="reservation-kicker">Personal Hub</span>
+        <h1 class="display-4 mb-3">Keep every booking in one clean place.</h1>
+        <p class="lead mb-0">Track booking dates, trip departures, payment totals, and status updates without digging through multiple pages.</p>
+      </div>
+      <div class="col-lg-4 mt-4 mt-lg-0">
+        <div class="reservation-total">{{ reservations|length }} voyage reservations</div>
+      </div>
+    </div>
+  </section>
+
+  {% if app.flashes %}
+    {% for label, messages in app.flashes %}
+      {% for message in messages %}
+        <div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endfor %}
+    {% endfor %}
+  {% endif %}
+
+  {% if reservations is empty %}
+    <div class="reservation-empty text-center shadow-sm rounded-lg">
+      <i class="fas fa-suitcase-rolling mb-3"></i>
+      <h2 class="h4 mb-2">No reservations yet</h2>
+      <p class="text-muted mb-3">When you reserve a trip, it will appear here with its status and details.</p>
+      <a href="{{ path('app_voyages') }}" class="btn btn-primary">Explore voyages</a>
+    </div>
+  {% else %}
+    <div class="row">
+      {% for reservation in reservations %}
+        <div class="col-md-6 col-xl-4 mb-4">
+          <article class="reservation-card card border-0 shadow-sm h-100">
+            <div class="card-header reservation-card-head">
+              <span class="reservation-pill">#{{ reservation.idReservationVoyage }}</span>
+              <h2 class="h5 mb-0">{{ reservation.voyage.typeVoyage }}</h2>
+            </div>
+            <div class="card-body d-flex flex-column">
+              <div class="reservation-grid mb-4">
+                <div class="reservation-box">
+                  <span class="reservation-label">Booked on</span>
+                  <strong>{{ reservation.dateReservation|date('d/m/Y H:i') }}</strong>
+                </div>
+                <div class="reservation-box">
+                  <span class="reservation-label">Departure</span>
+                  <strong>{{ reservation.voyage.dateDepart|date('d/m/Y') }}</strong>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <span class="reservation-label d-block mb-2">Status</span>
+                <span class="badge reservation-status {% if reservation.statut == 'EN_ATTENTE' %}badge-warning{% elseif reservation.statut == 'CONFIRMEE' %}badge-success{% elseif reservation.statut == 'ANNULEE' %}badge-danger{% else %}badge-secondary{% endif %}">
+                  {{ reservation.statut }}
+                </span>
+              </div>
+
+              <div class="reservation-price mb-4">
+                <span class="reservation-label d-block">Total amount</span>
+                <strong>{{ reservation.montantTotal|number_format(2, ',', ' ') }} TND</strong>
+              </div>
+
+              <a href="{{ path('app_reservation_show', {'reservationId': reservation.idReservationVoyage}) }}" class="btn btn-primary mt-auto">
+                <i class="fas fa-eye mr-2"></i>View details
+              </a>
+            </div>
+          </article>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  .reservation-page .reservation-hero {
+    padding: 3rem;
+    color: #fff;
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  }
+
+  .reservation-page .reservation-kicker {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .reservation-page .reservation-total {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem 1.4rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    font-weight: 600;
+  }
+
+  .reservation-page .reservation-card {
+    border-radius: 22px;
+    overflow: hidden;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .reservation-page .reservation-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 42px rgba(37, 99, 235, 0.12) !important;
+  }
+
+  .reservation-page .reservation-card-head {
+    padding: 1.25rem 1.25rem 1rem;
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    border: 0;
+  }
+
+  .reservation-page .reservation-pill {
+    display: inline-block;
+    margin-bottom: 0.7rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    background: #fff;
+    color: #2563eb;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .reservation-page .reservation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .reservation-page .reservation-box {
+    padding: 1rem;
+    border-radius: 16px;
+    background: #f8fafc;
+  }
+
+  .reservation-page .reservation-label {
+    color: #64748b;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .reservation-page .reservation-status {
+    padding: 0.55rem 0.8rem;
+    font-size: 0.84rem;
+  }
+
+  .reservation-page .reservation-price strong {
+    color: #0f766e;
+    font-size: 1.35rem;
+  }
+
+  .reservation-page .reservation-empty {
+    padding: 4rem 2rem;
+    background: linear-gradient(180deg, #eff6ff, #f8fafc);
+  }
+
+  .reservation-page .reservation-empty i {
+    font-size: 3rem;
+    color: #2563eb;
+  }
+
+  @media (max-width: 767.98px) {
+    .reservation-page .reservation-hero {
+      padding: 2rem 1.5rem;
+    }
+  }
+</style>
+{% endblock %}

@@ -1,0 +1,4678 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Smart Voyage Search - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-5">
+    <div class="row">
+        <div class="col-lg-8 offset-lg-2">
+            <h1 class="mb-4">
+                <i class="fas fa-search"></i> Recherche Intelligente de Voyages
+            </h1>
+            <p class="text-muted mb-4">Utilisez le dessin, la caméra ou filtres pour trouver votre voyage idéal</p>
+
+            <!-- Tab Navigation -->
+            <ul class="nav nav-tabs mb-4" id="searchTabs" role="tablist">
+                
+               
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link {{ activeTab == 'ai-image' ? 'active' : '' }}" id="ai-image-tab" href="{{ path('app_voyage_smart_search', {'tab': 'ai-image'}) }}" role="tab" aria-selected="{{ activeTab == 'ai-image' ? 'true' : 'false' }}">
+                        <i class="fas fa-brain"></i> IA Image
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link {{ activeTab == 'filters' ? 'active' : '' }}" id="filters-tab" href="{{ path('app_voyage_smart_search', {'tab': 'filters'}) }}" role="tab" aria-selected="{{ activeTab == 'filters' ? 'true' : 'false' }}">
+                        <i class="fas fa-sliders-h"></i> Filtres
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Tab Contents -->
+            <div class="tab-content" id="searchTabContent">
+                <!-- Drawing Search -->
+                
+
+                <!-- Camera Search -->
+                <div class="tab-pane fade {{ activeTab == 'camera' ? 'show active' : '' }}" id="camera-content" role="tabpanel">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title mb-3">Analysez avec votre caméra</h5>
+                            <p class="text-muted small mb-3">Prenez une photo de paysages ou monuments pour trouver les voyages correspondants</p>
+                            
+                            <div class="camera-container mb-3" style="position: relative;">
+                                <video id="cameraStream" style="width: 100%; max-height: 500px; border: 2px solid #ddd; border-radius: 4px; display: none;"></video>
+                                <canvas id="cameraCanvas" width="640" height="480" style="width: 100%; max-height: 500px; border: 2px solid #ddd; border-radius: 4px; display: none;"></canvas>
+                                <div id="cameraPlaceholder" style="width: 100%; height: 400px; background: #f8f9fa; border: 2px dashed #ddd; border-radius: 4px; display: flex; align-items: center; justify-content: center;">
+                                    <div class="text-center">
+                                        <i class="fas fa-camera" style="font-size: 3rem; color: #999; margin-bottom: 1rem;"></i>
+                                        <p class="text-muted">Caméra non disponible</p>
+                                    </div>
+                                </div>
+
+                                <!-- Drawing overlay on camera -->
+                                <canvas id="drawingOverlay" style="position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; display: none; touch-action: none; z-index: 3;"></canvas>
+                            </div>
+
+                            <div class="camera-controls">
+                                <button type="button" class="btn btn-success" id="toggleCamera" onclick="event.preventDefault(); const status=document.getElementById('cameraStatus'); const video=document.getElementById('cameraStream'); const canvas=document.getElementById('cameraCanvas'); const placeholder=document.getElementById('cameraPlaceholder'); const startBtn=document.getElementById('toggleCamera'); const captureBtn=document.getElementById('capturePhoto'); const stopBtn=document.getElementById('stopCamera'); if(status){status.className='alert alert-info mt-3'; status.textContent='Button clicked. Starting camera...';} if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ if(status){status.className='alert alert-danger mt-3'; status.textContent='Camera API is not supported in this browser';} return false; } navigator.mediaDevices.getUserMedia({video:true,audio:false}).then(function(stream){ window.smartSearchCameraStream=stream; video.srcObject=stream; return video.play().then(function(){ if(canvas){canvas.style.display='none';} if(video){video.style.display='block';} if(placeholder){placeholder.style.display='none';} if(startBtn){startBtn.style.display='none';} if(captureBtn){captureBtn.style.display='inline-block';} if(stopBtn){stopBtn.style.display='inline-block';} if(status){status.className='alert alert-success mt-3'; status.textContent='Camera started successfully.';} }); }).catch(function(error){ console.error('Inline onclick camera start failed:', error); if(status){status.className='alert alert-danger mt-3'; status.textContent=error.message||'Unable to start camera';} }); return false;">
+                                    <i class="fas fa-video"></i> Démarrer Caméra
+                                </button>
+                                <button type="button" class="btn btn-info" id="capturePhoto" style="display: none;">
+                                    <i class="fas fa-camera"></i> Prendre une Photo
+                                </button>
+                                <button type="button" class="btn btn-warning" id="stopCamera" style="display: none;" onclick="event.preventDefault(); const status=document.getElementById('cameraStatus'); const video=document.getElementById('cameraStream'); const placeholder=document.getElementById('cameraPlaceholder'); const startBtn=document.getElementById('toggleCamera'); const captureBtn=document.getElementById('capturePhoto'); const stopBtn=document.getElementById('stopCamera'); if(window.smartSearchCameraStream){ window.smartSearchCameraStream.getTracks().forEach(function(track){ track.stop(); }); window.smartSearchCameraStream=null; } if(video){ video.pause(); video.srcObject=null; video.style.display='none'; } if(placeholder){ placeholder.style.display='flex'; } if(startBtn){ startBtn.style.display='inline-block'; } if(captureBtn){ captureBtn.style.display='none'; } if(stopBtn){ stopBtn.style.display='none'; } if(status){ status.className='alert alert-info mt-3'; status.textContent='Camera stopped.'; } return false;">
+                                    <i class="fas fa-stop"></i> Arrêter
+                                </button>
+                                <button type="button" class="btn btn-primary ms-2" id="searchByImage" style="display: none;">
+                                    <i class="fas fa-search"></i> Analyser l'Image
+                                </button>
+                            </div>
+
+                            <div id="cameraCapturePreview" class="mt-3" style="display: none;">
+                                <label class="form-label fw-bold">Photo capturee</label>
+                                <img id="cameraCapturePreviewImage" alt="Apercu capture camera" style="width: 100%; max-height: 320px; object-fit: contain; border: 2px solid #ddd; border-radius: 6px; background: #fff;">
+                            </div>
+
+                            <div id="cameraStatus" class="alert alert-info mt-3">
+                                Pret a demarrer la camera.
+                            </div>
+
+                            <div class="mt-4">
+                                <div class="form-label fw-bold" id="cameraHandwritingCanvasLabel">✋ Ecrire avec le doigt dans la camera</div>
+                                <p class="text-muted small mb-3">Écrivez du texte ci-dessous → Le texte s'affichera automatiquement en bas</p>
+                                <div style="background: #e3f2fd; border: 3px solid #007bff; border-radius: 8px 8px 0 0; padding: 8px 12px; font-size: 0.9rem; color: #1976d2; display: flex; align-items: center;">
+                                    ✍️ Dessinez ici (Canvas Active)
+                                </div>
+                                <div class="alert alert-primary small mb-3">Dessinez sur la camera en direct. La zone bleue ci-dessous est seulement un secours.</div>
+                                <canvas id="cameraHandwritingCanvas" width="900" height="210" aria-labelledby="cameraHandwritingCanvasLabel" aria-label="Zone d'ecriture manuscrite pour la camera" style="display: none !important; width: 100% !important; height: 210px !important; touch-action: none; cursor: crosshair; background-color: white !important; border: 3px solid #007bff; border-top: none; border-radius: 0 0 8px 8px; min-height: 210px;"></canvas>
+                                <div class="d-flex gap-2 flex-wrap mt-2">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="clearCameraHandwriting">Effacer</button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" id="recognizeCameraHandwriting">Convertir maintenant</button>
+                                </div>
+                                <div id="cameraHandwritingStatus" class="alert alert-info small mt-2 mb-2" style="padding: 8px 12px; font-size: 0.9rem;">✍️ Écrivez ici avec votre doigt ou votre souris...</div>
+                                
+                                <div class="mt-3">
+                                    <label for="cameraRecognizedText" class="form-label fw-bold d-flex align-items-center">
+                                        <span style="font-size: 1.2rem; margin-right: 8px;">📝</span>
+                                        <span>Texte Détecté (Résultat OCR)</span>
+                                    </label>
+                                    <textarea 
+                                        class="form-control" 
+                                        id="cameraRecognizedText" 
+                                        placeholder="Le texte que vous écrivez apparaîtra ici automatiquement..."
+                                        rows="5"
+                                        style="font-size: 1rem; font-weight: 500; border: 3px solid #dc3545; padding: 15px; background: #fff; min-height: 150px; color: #000; visibility: visible !important; display: block !important;">
+                                    </textarea>
+                                </div>
+                                
+                                <div class="d-flex gap-2 flex-wrap mt-3">
+                                    <button type="button" class="btn btn-primary" id="applyCameraTextToSearch">
+                                        <i class="fas fa-arrow-right"></i> Utiliser pour la recherche
+                                    </button>
+                                    <button type="button" class="btn btn-outline-success" id="searchFromCameraText">
+                                        <i class="fas fa-search"></i> Chercher avec ce texte
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="detections" class="mt-3" style="display: none;">
+                                <h6>Détections trouvées:</h6>
+                                <div id="detectionsList" class="list-group"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade {{ activeTab == 'ai-image' ? 'show active' : '' }}" id="ai-image-content" role="tabpanel">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title mb-3">Identifier un lieu avec Gemini</h5>
+                            <p class="text-muted small mb-3">Importez la photo d'un endroit dans le monde. Gemini essaiera d'identifier ce lieu, puis la recherche cherchera les voyages lies a cet endroit.</p>
+
+                            <div class="row">
+                                <div class="col-lg-6 mb-4">
+                                    <label for="geminiImageInput" class="form-label fw-bold">Image a analyser</label>
+                                    <input type="file" class="form-control" id="geminiImageInput" accept="image/*" onchange="window.handleGeminiImageSelect && window.handleGeminiImageSelect(event)">
+                                    <small class="text-muted">Formats conseilles: JPG, PNG, WEBP.</small>
+
+                                    <div id="geminiImagePreviewWrapper" class="mt-3" style="display: none;">
+                                        <img id="geminiImagePreview" alt="Apercu image Gemini" style="width: 100%; max-height: 320px; object-fit: contain; border: 2px solid #ddd; border-radius: 6px; background: #fff;">
+                                    </div>
+                                </div>
+                                <div class="col-lg-6 mb-4">
+                                    <label for="geminiPrompt" class="form-label fw-bold">Indice optionnel</label>
+                                    <textarea id="geminiPrompt" class="form-control" rows="6" placeholder="Ex: Je pense que c'est en Italie, ou peut-etre un monument celebre en Europe."></textarea>
+                                    <small class="text-muted">Ajoutez un indice si vous voulez aider Gemini a identifier le lieu.</small>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="button" class="btn btn-primary" id="analyzeGeminiImage" onclick="window.handleGeminiImageSearch && window.handleGeminiImageSearch(event)">
+                                    <i class="fas fa-search"></i> Analyser avec Gemini
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="clearGeminiImage" onclick="window.clearGeminiImageSelection && window.clearGeminiImageSelection(event)">
+                                    <i class="fas fa-times"></i> Effacer
+                                </button>
+                            </div>
+
+                            <div id="geminiStatus" class="alert alert-info mt-3 mb-0">
+                                Importez une image pour lancer l'analyse IA.
+                            </div>
+
+                            <div id="geminiAnalysisCard" class="card mt-4 border-0 shadow-sm" style="display: none;">
+                                <div class="card-body">
+                                    <h6 class="mb-3"><i class="fas fa-lightbulb text-warning"></i> Lieu identifie par Gemini</h6>
+                                    <p id="geminiSummary" class="mb-3 text-muted"></p>
+                                    <div class="mb-2">
+                                        <strong>Lieu principal:</strong>
+                                        <div id="geminiIdentifiedPlace" class="mt-2"></div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <strong>Pays / ville / region:</strong>
+                                        <div id="geminiLocationDetails" class="mt-2"></div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <strong>Monument ou repere:</strong>
+                                        <div id="geminiLandmark" class="mt-2"></div>
+                                    </div>
+                                    <div class="mb-0">
+                                        <strong>Confiance et termes de recherche:</strong>
+                                        <div id="geminiSearchTerms" class="mt-2"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Filters Search -->
+                <div class="tab-pane fade {{ activeTab == 'filters' ? 'show active' : '' }}" id="filters-content" role="tabpanel">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title mb-3">Recherche Avancée</h5>
+                            
+                            <form id="filterSearchForm" class="needs-validation">
+                                <div class="mb-3">
+                                    <label for="searchQuery" class="form-label">Rechercher par mot-clé</label>
+                                    <input type="text" class="form-control" id="searchQuery" placeholder="p.ex: plage, montagne, aventure...">
+                                </div>
+
+                                <div class="mb-4">
+                                    <div class="form-label" id="handwritingCanvasLabel">Ecrire avec le doigt</div>
+                                    <p class="text-muted small mb-2">Ecrivez un mot ou une destination, puis convertissez-le en texte pour remplir la recherche.</p>
+                                    <div
+                                        id="simpleHandwritingPad"
+                                        aria-labelledby="handwritingCanvasLabel"
+                                        aria-label="Zone d'ecriture manuscrite pour la recherche"
+                                        onmousedown="window.simpleFilterStart(event)"
+                                        onmousemove="window.simpleFilterMove(event)"
+                                        onmouseup="window.simpleFilterEnd(event)"
+                                        onmouseleave="window.simpleFilterEnd(event)"
+                                        ontouchstart="window.simpleFilterStart(event)"
+                                        ontouchmove="window.simpleFilterMove(event)"
+                                        ontouchend="window.simpleFilterEnd(event)"
+                                        style="border: 2px dashed #cfd4da; border-radius: 8px; width: 100%; max-width: 100%; height: 220px; background: #fff; touch-action: none; cursor: crosshair; position: relative; overflow: hidden; z-index: 20; isolation: isolate; user-select: none;"
+                                    >
+                                        <div id="simpleHandwritingLayer" style="position: absolute; inset: 0; pointer-events: none;"></div>
+                                    </div>
+                                    <canvas id="simpleHandwritingCanvas" width="900" height="220" aria-labelledby="handwritingCanvasLabel" aria-label="Zone d'ecriture manuscrite pour la recherche" style="display: none;"></canvas>
+                                <div class="d-flex gap-2 flex-wrap mt-2">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="simpleClearHandwriting" onclick="window.simpleFilterClear(event)">Effacer l'ecriture</button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" id="simpleRecognizeHandwriting" onclick="window.simpleFilterRecognize(event)">Convertir en texte</button>
+                                </div>
+                                <div id="simpleHandwritingStatus" class="small text-muted mt-2">Ecrivez ici avec votre doigt ou votre souris.</div>
+                                <div class="mt-3">
+                                    <label for="simpleHandwritingRecognizedText" class="form-label fw-bold">Texte converti</label>
+                                    <textarea
+                                        class="form-control"
+                                        id="simpleHandwritingRecognizedText"
+                                        rows="3"
+                                        readonly
+                                        placeholder="Le texte detecte apparaitra ici..."
+                                        style="background: #fff; min-height: 110px;"
+                                    ></textarea>
+                                </div>
+                                <div class="d-flex gap-2 flex-wrap mt-2">
+                                    <button type="button" class="btn btn-success btn-sm" id="searchFromRecognizedText" onclick="event.preventDefault(); var t=document.getElementById('simpleHandwritingRecognizedText'); var q=document.getElementById('searchQuery'); if(!t||!(t.value||'').trim()){ window.showNotification('Convertissez d abord votre ecriture en texte.', 'warning'); return false; } if(q){ q.value=(t.value||'').trim(); } window.handleFilterSearch(event); return false;">
+                                        <i class="fas fa-search"></i> Rechercher avec le texte converti
+                                    </button>
+                                </div>
+                            </div>
+
+                                <div class="mb-3">
+                                    <label for="destinationSelect" class="form-label">Destinations</label>
+                                    <select class="form-select" id="destinationSelect" multiple size="5">
+                                        {% for destination in destinations %}
+                                            <option value="{{ destination.idDestination }}">{{ destination.paysDepart }} → {{ destination.paysArrivee }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <small class="text-muted">Maintenez Ctrl (Cmd) pour sélectionner plusieurs</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="activitySelect" class="form-label">Activités</label>
+                                    <select class="form-select" id="activitySelect" multiple size="5">
+                                        {% for activity in activites %}
+                                            <option value="{{ activity.idActivite }}">{{ activity.nom }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <small class="text-muted">Maintenez Ctrl (Cmd) pour sélectionner plusieurs</small>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="minPrice" class="form-label">Prix Min</label>
+                                        <input type="number" class="form-control" id="minPrice" placeholder="0" min="0">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="maxPrice" class="form-label">Prix Max</label>
+                                        <input type="number" class="form-control" id="maxPrice" placeholder="10000" min="0">
+                                    </div>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="startDate" class="form-label">Date Départ</label>
+                                        <input type="date" class="form-control" id="startDate">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="endDate" class="form-label">Date Retour</label>
+                                        <input type="date" class="form-control" id="endDate">
+                                    </div>
+                                </div>
+
+                                <button type="button" class="btn btn-primary w-100" id="filterSearchSubmitBtn" onclick="window.handleFilterSearch(event)">
+                                    <i class="fas fa-search"></i> Rechercher
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mt-4" id="voyageAssistantCard">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+                        <div>
+                            <h4 class="mb-1"><i class="fas fa-comments text-primary"></i> Assistant Voyage</h4>
+                            <p class="text-muted mb-0">Posez uniquement des questions sur les voyages: destination, prix, dates, disponibilites et activites.</p>
+                        </div>
+                        <span class="badge badge-primary px-3 py-2">Voyage only</span>
+                    </div>
+
+                    <div id="voyageAssistantMessages" class="voyage-chatbox mb-3">
+                        <div class="chat-message assistant">
+                            <div class="chat-bubble">
+                                Bonjour. Je reponds uniquement aux questions sur les voyages disponibles. Essayez par exemple: "Quels voyages pour la Tunisie ?" ou "Quel voyage est le moins cher ?"
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="btn btn-outline-primary btn-sm chat-suggestion" data-question="Quels voyages sont disponibles pour la Tunisie ?">Tunisie</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm chat-suggestion" data-question="Quel voyage est le moins cher ?">Prix</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm chat-suggestion" data-question="Quels voyages ont encore des places disponibles ?">Disponibilites</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm chat-suggestion" data-question="Quelles sont les prochaines dates de depart ?">Dates</button>
+                    </div>
+
+                    <div class="input-group">
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="voyageAssistantInput"
+                            placeholder="Ecrivez votre question voyage..."
+                            maxlength="500"
+                        >
+                        <div class="input-group-append">
+                            <button class="btn btn-primary" type="button" id="voyageAssistantSend">
+                                <i class="fas fa-paper-plane"></i> Envoyer
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="voyageAssistantStatus" class="small text-muted mt-2">
+                        Le chat limite ses reponses au domaine voyage.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Results -->
+            <div id="searchResults" class="mt-5" style="display: none;">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3>
+                        <i class="fas fa-list"></i> Résultats 
+                        <span class="badge bg-primary" id="resultCount">0</span>
+                    </h3>
+                    <button class="btn btn-sm btn-secondary" id="closeResults">
+                        <i class="fas fa-times"></i> Fermer
+                    </button>
+                </div>
+
+                <div id="resultsList" class="row">
+                    <!-- Results will be inserted here -->
+                </div>
+
+                <div id="noResults" class="alert alert-info text-center" style="display: none;">
+                    <i class="fas fa-search"></i> Aucun voyage ne correspond à votre recherche
+                </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loadingIndicator" class="text-center py-4" style="display: none;">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Recherche en cours...</span>
+                </div>
+                <p class="mt-2">Recherche en cours...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast for notifications -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="notificationToast" class="toast" role="alert">
+        <div class="toast-header">
+            <strong class="me-auto" id="toastTitle">Notification</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="toastMessage">
+            Message
+        </div>
+    </div>
+</div>
+
+<style>
+    .drawing-tools {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    #drawingCanvas, #cameraCanvas, #cameraStream {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        object-fit: contain;
+    }
+
+    .camera-controls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 15px 0;
+    }
+
+    .result-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .result-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .badge {
+        font-size: 0.85rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .nav-tabs .nav-link {
+        color: #6c757d;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: #0d6efd;
+        border-bottom: 3px solid #0d6efd;
+    }
+
+    .voyage-chatbox {
+        max-height: 420px;
+        overflow-y: auto;
+        padding: 1rem;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #f8fbff 0%, #eef5ff 100%);
+        border: 1px solid #d6e6ff;
+    }
+
+    .chat-message {
+        display: flex;
+        margin-bottom: 1rem;
+    }
+
+    .chat-message.user {
+        justify-content: flex-end;
+    }
+
+    .chat-bubble {
+        max-width: 85%;
+        border-radius: 18px;
+        padding: 0.9rem 1rem;
+        line-height: 1.5;
+        box-shadow: 0 10px 24px rgba(13, 110, 253, 0.08);
+        white-space: pre-line;
+    }
+
+    .chat-message.assistant .chat-bubble {
+        background: #ffffff;
+        color: #1f2a37;
+        border: 1px solid #dce8fb;
+    }
+
+    .chat-message.user .chat-bubble {
+        background: #0d6efd;
+        color: #ffffff;
+    }
+
+    .chat-suggestion {
+        border-radius: 999px;
+    }
+
+    #cameraHandwritingCanvas {
+        background: white !important;
+        border: 3px solid #007bff !important;
+        border-radius: 8px;
+        display: block !important;
+        width: 100% !important;
+        height: 210px !important;
+        max-width: 100%;
+        cursor: crosshair;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+        min-height: 210px;
+        image-rendering: auto !important;
+        position: relative;
+        z-index: 5;
+        pointer-events: auto !important;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    #cameraRecognizedText {
+        font-size: 1.1rem !important;
+        font-weight: 500 !important;
+        border: 3px solid #ddd !important;
+        border-radius: 8px;
+        padding: 12px !important;
+        background: #f8f9fa !important;
+        transition: all 0.3s ease;
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    #cameraRecognizedText:focus {
+        outline: none;
+        border-color: #007bff !important;
+        background: #ffffff !important;
+        box-shadow: 0 0 12px rgba(0, 123, 255, 0.4) !important;
+    }
+
+    #cameraRecognizedText.has-text {
+        border-color: #28a745 !important;
+        background: #f0fff4 !important;
+        color: #1d5e20;
+    }
+
+    #cameraHandwritingStatus.processing {
+        background: #cfe2ff !important;
+        color: #084298;
+        border-left: 4px solid #0c63e4;
+    }
+
+    #cameraHandwritingStatus.success {
+        background: #d1e7dd !important;
+        color: #0f5132;
+        border-left: 4px solid #198754;
+    }
+
+    #cameraHandwritingStatus.error {
+        background: #f8d7da !important;
+        color: #842029;
+        border-left: 4px solid #dc3545;
+    }
+
+    #handwritingCanvas {
+        background: white !important;
+        border: 2px dashed #cfd4da !important;
+        border-radius: 8px;
+        display: block !important;
+        max-width: 100%;
+        height: auto;
+        cursor: crosshair;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+{{ parent() }}
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
+<script src="{{ asset('vendor/tesseract/tesseract.min.js') }}"></script>
+<script>
+window.ensureTesseractLoaded = window.ensureTesseractLoaded || (function () {
+    var loaderPromise = null;
+    var sources = [
+        '{{ asset('vendor/tesseract/tesseract.min.js') }}',
+        'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+        'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+    ];
+
+    function loadScriptSequentially(index, resolve, reject) {
+        if (typeof window.Tesseract !== 'undefined') {
+            resolve(window.Tesseract);
+            return;
+        }
+
+        if (index >= sources.length) {
+            reject(new Error('Tesseract.js failed to load'));
+            return;
+        }
+
+        var script = document.createElement('script');
+        script.src = sources[index];
+        script.async = true;
+        script.onload = function () {
+            if (typeof window.Tesseract !== 'undefined') {
+                resolve(window.Tesseract);
+                return;
+            }
+
+            loadScriptSequentially(index + 1, resolve, reject);
+        };
+        script.onerror = function () {
+            loadScriptSequentially(index + 1, resolve, reject);
+        };
+        document.head.appendChild(script);
+    }
+
+    return function () {
+        if (typeof window.Tesseract !== 'undefined') {
+            return Promise.resolve(window.Tesseract);
+        }
+
+        if (!loaderPromise) {
+            loaderPromise = new Promise(function (resolve, reject) {
+                loadScriptSequentially(0, resolve, reject);
+            });
+        }
+
+        return loaderPromise;
+    };
+})();
+</script>
+
+<script>
+// ============ GLOBAL VARIABLES (Accessible to all functions) ============
+let stream = null;
+let capturedImage = null;
+let detectedObjects = [];
+let geminiSelectedImageData = null;
+
+function openSmartSearchTab(tabName) {
+    const drawingTab = document.getElementById('drawing-tab');
+    const cameraTab = document.getElementById('camera-tab');
+    const aiImageTab = document.getElementById('ai-image-tab');
+    const filtersTab = document.getElementById('filters-tab');
+    const drawingContent = document.getElementById('drawing-content');
+    const cameraContent = document.getElementById('camera-content');
+    const aiImageContent = document.getElementById('ai-image-content');
+    const filtersContent = document.getElementById('filters-content');
+    const toggleCameraBtn = document.getElementById('toggleCamera');
+
+    if (!drawingTab || !cameraTab || !aiImageTab || !filtersTab || !drawingContent || !cameraContent || !aiImageContent || !filtersContent) {
+        return;
+    }
+
+    drawingTab.classList.remove('active');
+    cameraTab.classList.remove('active');
+    aiImageTab.classList.remove('active');
+    filtersTab.classList.remove('active');
+    drawingTab.setAttribute('aria-selected', 'false');
+    cameraTab.setAttribute('aria-selected', 'false');
+    aiImageTab.setAttribute('aria-selected', 'false');
+    filtersTab.setAttribute('aria-selected', 'false');
+
+    drawingContent.classList.remove('active', 'show');
+    cameraContent.classList.remove('active', 'show');
+    aiImageContent.classList.remove('active', 'show');
+    filtersContent.classList.remove('active', 'show');
+
+    const url = new URL(window.location.href);
+
+    if (tabName === 'camera') {
+        cameraTab.classList.add('active');
+        cameraTab.setAttribute('aria-selected', 'true');
+        cameraContent.classList.add('active', 'show');
+        url.searchParams.set('tab', 'camera');
+        url.hash = 'camera';
+        window.history.replaceState({}, '', url.toString());
+
+        if (toggleCameraBtn && !stream) {
+            setTimeout(() => startCamera(), 150);
+        }
+
+        return;
+    }
+
+    if (tabName === 'ai-image') {
+        aiImageTab.classList.add('active');
+        aiImageTab.setAttribute('aria-selected', 'true');
+        aiImageContent.classList.add('active', 'show');
+        url.searchParams.set('tab', 'ai-image');
+        url.hash = 'ai-image';
+        window.history.replaceState({}, '', url.toString());
+        return;
+    }
+
+    if (tabName === 'filters') {
+        filtersTab.classList.add('active');
+        filtersTab.setAttribute('aria-selected', 'true');
+        filtersContent.classList.add('active', 'show');
+        url.searchParams.set('tab', 'filters');
+        url.hash = 'filters';
+        window.history.replaceState({}, '', url.toString());
+        return;
+    }
+
+    drawingTab.classList.add('active');
+    drawingTab.setAttribute('aria-selected', 'true');
+    drawingContent.classList.add('active', 'show');
+    url.searchParams.set('tab', 'drawing');
+    url.hash = 'drawing';
+    window.history.replaceState({}, '', url.toString());
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+
+// Initialize Bootstrap tabs with explicit handlers
+const cameraTab = document.getElementById('camera-tab');
+const drawingTab = document.getElementById('drawing-tab');
+const aiImageTab = document.getElementById('ai-image-tab');
+const filtersTab = document.getElementById('filters-tab');
+const drawingContent = document.getElementById('drawing-content');
+const cameraContent = document.getElementById('camera-content');
+const aiImageContent = document.getElementById('ai-image-content');
+const filtersContent = document.getElementById('filters-content');
+
+// Camera elements (define early so they're available for switchTab)
+const cameraStream = document.getElementById('cameraStream');
+const cameraCanvas = document.getElementById('cameraCanvas');
+const drawingOverlay = document.getElementById('drawingOverlay');
+const toggleCameraBtn = document.getElementById('toggleCamera');
+const capturePhotoBtn = document.getElementById('capturePhoto');
+const stopCameraBtn = document.getElementById('stopCamera');
+const searchByImageBtn = document.getElementById('searchByImage');
+const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+
+// Log camera handwriting setup at start
+console.log('=== Smart Search Page Initializing ===');
+console.log('Tesseract loaded:', typeof window.Tesseract !== 'undefined' ? 'Yes' : 'No');
+console.log('Camera Canvas:', document.getElementById('cameraHandwritingCanvas') ? 'Found' : 'NOT FOUND');
+console.log('Clear Camera Button:', document.getElementById('clearCameraHandwriting') ? 'Found' : 'NOT FOUND');
+console.log('Recognize Camera Button:', document.getElementById('recognizeCameraHandwriting') ? 'Found' : 'NOT FOUND');
+
+if ('{{ activeTab }}' === 'camera') {
+    setTimeout(() => startCamera(), 150);
+}
+
+// Canvas Drawing functionality
+let isDrawing = false;
+let currentTool = 'pen';
+let lastX = 0;
+let lastY = 0;
+let liveCameraOcrTimer = null;
+let liveCameraOcrBusy = false;
+let liveCameraOcrLastText = '';
+
+// Get canvas context
+const canvas = document.getElementById('drawingCanvas');
+if (!canvas) {
+    console.error('drawingCanvas not found!');
+} else {
+    const ctx = canvas.getContext('2d');
+    const drawingColor = document.getElementById('drawingColor');
+    const clearCanvasBtn = document.getElementById('clearCanvas');
+    const drawingToolBtn = document.getElementById('drawingTool');
+    const eraserToolBtn = document.getElementById('eraserTool');
+    const searchByDrawingBtn = document.getElementById('searchByDrawing');
+
+    console.log('Drawing canvas initialized:', canvas.id);
+
+    // Set initial tool as active
+    if (drawingToolBtn) {
+        drawingToolBtn.classList.add('active');
+    }
+
+    // Helper function to get proper coordinates accounting for canvas scaling
+    function getCanvasCoordinates(event) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        
+        let clientX, clientY;
+        if (event.touches) {
+            clientX = event.touches[0].clientX;
+            clientY = event.touches[0].clientY;
+        } else {
+            clientX = event.clientX;
+            clientY = event.clientY;
+        }
+        
+        return {
+            x: (clientX - rect.left) * scaleX,
+            y: (clientY - rect.top) * scaleY
+        };
+    }
+
+    // Drawing event handlers
+    if (canvas) {
+        canvas.addEventListener('mousedown', (e) => {
+            const coords = getCanvasCoordinates(e);
+            isDrawing = true;
+            [lastX, lastY] = [coords.x, coords.y];
+            console.log('Mouse down:', coords);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            
+            const coords = getCanvasCoordinates(e);
+            
+            if (currentTool === 'pen') {
+                ctx.strokeStyle = drawingColor.value;
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(coords.x, coords.y);
+                ctx.stroke();
+            } else if (currentTool === 'eraser') {
+                ctx.clearRect(coords.x - 10, coords.y - 10, 20, 20);
+            }
+            
+            [lastX, lastY] = [coords.x, coords.y];
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            isDrawing = false;
+        });
+        
+        canvas.addEventListener('mouseleave', () => {
+            isDrawing = false;
+        });
+
+        // Touch support for mobile
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const coords = getCanvasCoordinates(e);
+            isDrawing = true;
+            [lastX, lastY] = [coords.x, coords.y];
+            console.log('Touch start:', coords);
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!isDrawing) return;
+            e.preventDefault();
+            
+            const coords = getCanvasCoordinates(e);
+            
+            if (currentTool === 'pen') {
+                ctx.strokeStyle = drawingColor.value;
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(coords.x, coords.y);
+                ctx.stroke();
+            } else if (currentTool === 'eraser') {
+                ctx.clearRect(coords.x - 10, coords.y - 10, 20, 20);
+            }
+            
+            [lastX, lastY] = [coords.x, coords.y];
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            isDrawing = false;
+        });
+
+        // Tool selection
+        if (drawingToolBtn) {
+            drawingToolBtn.addEventListener('click', () => {
+                currentTool = 'pen';
+                drawingToolBtn.classList.add('active');
+                if (eraserToolBtn) eraserToolBtn.classList.remove('active');
+            });
+        }
+
+        if (eraserToolBtn) {
+            eraserToolBtn.addEventListener('click', () => {
+                currentTool = 'eraser';
+                eraserToolBtn.classList.add('active');
+                if (drawingToolBtn) drawingToolBtn.classList.remove('active');
+            });
+        }
+
+        if (clearCanvasBtn) {
+            clearCanvasBtn.addEventListener('click', () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            });
+        }
+
+        // Search by drawing
+        if (searchByDrawingBtn) {
+            searchByDrawingBtn.addEventListener('click', () => {
+                console.log('Search by drawing clicked');
+                const drawingData = canvas.toDataURL();
+                const filters = getFilterValues();
+                
+                performDrawingSearch(drawingData, filters);
+            });
+        }
+    }  // Close the canvas guard
+
+if (!toggleCameraBtn) {
+    console.error('toggleCameraBtn not found!');
+} else {
+    toggleCameraBtn.addEventListener('click', startCamera);
+}
+
+// Note: detectObjectsInImage and displayDetections are now in global scope
+
+if (searchByImageBtn) {
+    // Note: searchByImageBtn handler is now via onclick="handleImageSearch(event)" in HTML
+}
+
+// Filter search - use button ID directly to prevent form submission
+const filterSearchSubmitBtn = document.getElementById('filterSearchSubmitBtn');
+const handwritingCanvas = document.getElementById('handwritingCanvas');
+const clearHandwritingBtn = document.getElementById('clearHandwriting');
+const recognizeHandwritingBtn = document.getElementById('recognizeHandwriting');
+const handwritingStatus = document.getElementById('handwritingStatus');
+const handwritingRecognizedText = document.getElementById('handwritingRecognizedText');
+const cameraHandwritingCanvas = document.getElementById('cameraHandwritingCanvas');
+const clearCameraHandwritingBtn = document.getElementById('clearCameraHandwriting');
+const recognizeCameraHandwritingBtn = document.getElementById('recognizeCameraHandwriting');
+const cameraHandwritingStatus = document.getElementById('cameraHandwritingStatus');
+const cameraRecognizedText = document.getElementById('cameraRecognizedText');
+const applyCameraTextToSearchBtn = document.getElementById('applyCameraTextToSearch');
+const searchFromCameraTextBtn = document.getElementById('searchFromCameraText');
+const geminiImageInput = document.getElementById('geminiImageInput');
+const geminiImagePreview = document.getElementById('geminiImagePreview');
+const geminiImagePreviewWrapper = document.getElementById('geminiImagePreviewWrapper');
+const analyzeGeminiImageBtn = document.getElementById('analyzeGeminiImage');
+const clearGeminiImageBtn = document.getElementById('clearGeminiImage');
+
+console.log('Filter button setup - Button found:', filterSearchSubmitBtn !== null);
+console.log('Filter button element:', filterSearchSubmitBtn);
+
+// Note: Filter button handler is now via onclick="handleFilterSearch(event)" in HTML
+// No need for addEventListener since onclick will handle it
+
+if (geminiImageInput) {
+    geminiImageInput.addEventListener('change', function (event) {
+        const file = event.target.files && event.target.files[0];
+
+        if (!file) {
+            geminiSelectedImageData = null;
+            if (geminiImagePreviewWrapper) {
+                geminiImagePreviewWrapper.style.display = 'none';
+            }
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (loadEvent) {
+            geminiSelectedImageData = typeof loadEvent.target.result === 'string' ? loadEvent.target.result : null;
+
+            if (geminiImagePreview && geminiSelectedImageData) {
+                geminiImagePreview.src = geminiSelectedImageData;
+            }
+
+            if (geminiImagePreviewWrapper) {
+                geminiImagePreviewWrapper.style.display = geminiSelectedImageData ? 'block' : 'none';
+            }
+
+            setGeminiStatus('Image chargee. Vous pouvez lancer Gemini.', 'alert alert-success mt-3 mb-0');
+        };
+
+        reader.readAsDataURL(file);
+    });
+}
+
+if (analyzeGeminiImageBtn) {
+    analyzeGeminiImageBtn.addEventListener('click', window.handleGeminiImageSearch);
+}
+
+if (clearGeminiImageBtn) {
+    clearGeminiImageBtn.addEventListener('click', function (event) {
+        if (event && event.preventDefault) {
+            event.preventDefault();
+        }
+
+        geminiSelectedImageData = null;
+
+        if (geminiImageInput) {
+            geminiImageInput.value = '';
+        }
+
+        if (geminiImagePreview) {
+            geminiImagePreview.src = '';
+        }
+
+        if (geminiImagePreviewWrapper) {
+            geminiImagePreviewWrapper.style.display = 'none';
+        }
+
+        const analysisCard = document.getElementById('geminiAnalysisCard');
+        if (analysisCard) {
+            analysisCard.style.display = 'none';
+        }
+
+        setGeminiStatus('Importez une image pour lancer l analyse IA.', 'alert alert-info mt-3 mb-0');
+    });
+}
+
+function setupHandwritingCanvas(options) {
+    const {
+        canvas,
+        clearButton,
+        recognizeButton,
+        statusElement,
+        recognizedTextField,
+        onRecognized,
+        autoRecognize = false
+    } = options;
+
+    if (!canvas) {
+        console.warn('Canvas not found:', options);
+        return;
+    }
+
+    console.log('=== Setting up handwriting canvas ===');
+    console.log('Canvas ID:', canvas.id);
+    console.log('Canvas element:', canvas);
+    console.log('Canvas context:', canvas.getContext);
+    console.log('Auto-recognize:', autoRecognize);
+    console.log('onRecognized callback:', typeof onRecognized);
+    console.log('recognizedTextField:', recognizedTextField);
+
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) {
+        console.error('Failed to get canvas context!');
+        return;
+    }
+    console.log('Canvas context retrieved successfully');
+    let isWriting = false;
+    let lastPoint = null;
+    let recognitionTimeout = null;
+    let hasContent = false;
+    let resizeTimeout = null;
+
+    function resizeCanvasToDisplaySize() {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) {
+            return;
+        }
+
+        const pixelRatio = window.devicePixelRatio || 1;
+        const displayWidth = Math.round(rect.width);
+        const displayHeight = Math.round(rect.height);
+        const scaledWidth = Math.round(displayWidth * pixelRatio);
+        const scaledHeight = Math.round(displayHeight * pixelRatio);
+
+        if (canvas.width === scaledWidth && canvas.height === scaledHeight) {
+            return;
+        }
+
+        canvas.width = scaledWidth;
+        canvas.height = scaledHeight;
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        resetCanvas();
+    }
+
+    function resetCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const width = rect.width || canvas.width;
+        const height = rect.height || canvas.height;
+        
+        // CRITICAL: Reset all context state before clearing
+        ctx.globalAlpha = 1.0;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = 'transparent';
+        
+        // Clear everything
+        ctx.clearRect(0, 0, width, height);
+        
+        // Fill with white background using fillRect (more reliable than clearRect for background)
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+        
+        // Set stroke properties for dark, visible writing
+        ctx.strokeStyle = '#000000';
+        ctx.fillStyle = '#000000';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineCapStyle = 'round';
+        ctx.lineJoinStyle = 'round';
+        ctx.globalAlpha = 1.0;
+        ctx.globalCompositeOperation = 'source-over';
+        
+        hasContent = false;
+        console.log('Canvas reset - white background applied, stroke properties reset');
+        console.log('Context state - strokeStyle:', ctx.strokeStyle, 'lineWidth:', ctx.lineWidth, 'globalAlpha:', ctx.globalAlpha);
+    }
+
+    function getPoint(event) {
+        const rect = canvas.getBoundingClientRect();
+        const source = event.touches ? event.touches[0] : event;
+
+        return {
+            x: source.clientX - rect.left,
+            y: source.clientY - rect.top,
+        };
+    }
+
+    function beginWriting(event) {
+        if (event.cancelable) event.preventDefault();
+        resizeCanvasToDisplaySize();
+        isWriting = true;
+        lastPoint = getPoint(event);
+        hasContent = true;
+
+        if (statusElement) {
+            statusElement.textContent = 'Trace detecte. Continuez a ecrire...';
+            statusElement.className = 'alert alert-info small mt-2 mb-2';
+        }
+
+        if (typeof canvas.setPointerCapture === 'function' && event.pointerId !== undefined) {
+            canvas.setPointerCapture(event.pointerId);
+        }
+
+        // Paint a visible starting dot immediately so clicks are visible even before movement.
+        ctx.fillStyle = '#000000';
+        ctx.beginPath();
+        ctx.arc(lastPoint.x, lastPoint.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        
+        console.log('✏️ Started writing at', lastPoint);
+        console.log('Canvas width:', canvas.width, 'height:', canvas.height);
+        console.log('Coordinates valid:', lastPoint.x > 0 && lastPoint.y > 0);
+    }
+
+    function writeStroke(event) {
+        if (!isWriting || !lastPoint) return;
+        if (event.cancelable) event.preventDefault();
+
+        const nextPoint = getPoint(event);
+        
+        // Ensure context is in correct state
+        if (!ctx) {
+            console.error('ERROR: Context is null in writeStroke!');
+            return;
+        }
+        
+        // Set ALL stroke properties EVERY time
+        ctx.strokeStyle = '#000000';
+        ctx.fillStyle = '#000000';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.globalAlpha = 1.0;
+        ctx.globalCompositeOperation = 'source-over';
+        
+        // Draw using stroke
+        ctx.beginPath();
+        ctx.moveTo(lastPoint.x, lastPoint.y);
+        ctx.lineTo(nextPoint.x, nextPoint.y);
+        ctx.stroke();
+        
+        // Also draw filled circles as backup (more visible)
+        const dx = nextPoint.x - lastPoint.x;
+        const dy = nextPoint.y - lastPoint.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const steps = Math.max(1, Math.ceil(distance));
+        
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const x = lastPoint.x + dx * t;
+            const y = lastPoint.y + dy * t;
+            
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        console.log('Stroke from (' + Math.round(lastPoint.x) + ',' + Math.round(lastPoint.y) + ') to (' + Math.round(nextPoint.x) + ',' + Math.round(nextPoint.y) + ')');
+        
+        lastPoint = nextPoint;
+    }
+
+    function endWriting(event) {
+        if (event.cancelable) event.preventDefault();
+
+        if (typeof canvas.releasePointerCapture === 'function' && event.pointerId !== undefined && canvas.hasPointerCapture?.(event.pointerId)) {
+            canvas.releasePointerCapture(event.pointerId);
+        }
+
+        isWriting = false;
+        lastPoint = null;
+        console.log('Stopped writing. Auto-recognize:', autoRecognize, 'Has content:', hasContent);
+
+        if (statusElement && hasContent && !autoRecognize) {
+            statusElement.textContent = 'Trace capturee. Cliquez sur convertir pour lancer l OCR.';
+            statusElement.className = 'alert alert-info small mt-2 mb-2';
+        }
+        
+        // Trigger auto-recognition if enabled and there's content
+        if (autoRecognize && hasContent) {
+            clearTimeout(recognitionTimeout);
+            recognitionTimeout = setTimeout(() => {
+                console.log('Triggering recognition after 1 second delay...');
+                performRecognition();
+            }, 1000); // Wait 1 second after user stops writing
+        }
+    }
+
+    async function performRecognition() {
+        console.log('Performing auto-recognition...');
+        console.log('Has content:', hasContent);
+        
+        if (statusElement) {
+            statusElement.textContent = '⏳ Conversion en texte en cours... Veuillez patienter';
+            statusElement.className = 'alert alert-info small mt-2 mb-2 processing';
+        }
+
+        try {
+            // Check if Tesseract is available
+            if (typeof window.Tesseract === 'undefined') {
+                console.error('Tesseract not available');
+                throw new Error('Tesseract.js library not loaded yet. Please wait and try again.');
+            }
+
+            console.log('Starting OCR recognition...');
+            
+            // Use Tesseract.js with proper API
+            const { data: { text } } = await Tesseract.recognize(
+                canvas,
+                'eng',
+                { logger: m => console.log('OCR Progress:', m.status, m.progress) }
+            );
+
+            const recognizedText = (text || '').replace(/\s+/g, ' ').trim();
+
+            console.log('Recognized text:', recognizedText);
+
+            if (!recognizedText) {
+                if (statusElement) {
+                    statusElement.textContent = '❌ Aucun texte détecté. Écrivez plus clairement...';
+                    statusElement.className = 'alert alert-warning small mt-2 mb-2';
+                }
+                return;
+            }
+
+            if (typeof onRecognized === 'function') {
+                console.log('Calling onRecognized callback with text:', recognizedText);
+                onRecognized(recognizedText);
+            }
+
+            if (statusElement) {
+                statusElement.textContent = '✅ Texte détecté : ' + recognizedText;
+                statusElement.className = 'alert alert-success small mt-2 mb-2 success';
+            }
+        } catch (error) {
+            console.error('OCR Error:', error);
+            if (statusElement) {
+                statusElement.textContent = '❌ Erreur: ' + (error.message || 'Impossible de convertir le texte');
+                statusElement.className = 'alert alert-danger small mt-2 mb-2 error';
+            }
+        }
+    }
+
+    // Initialize canvas with white background
+    [50, 200, 500].forEach((delay) => {
+        setTimeout(() => {
+            console.log('=== CANVAS INITIALIZATION ===');
+            console.log('Canvas:', canvas.id, 'Size:', canvas.width + 'x' + canvas.height);
+            resizeCanvasToDisplaySize();
+            console.log('Canvas initialized and synced with displayed size');
+        }, delay);
+    });
+
+    // Add touch-action style to canvas
+    canvas.style.touchAction = 'none';
+    canvas.style.backgroundColor = '#ffffff';
+
+    if (window.PointerEvent) {
+        canvas.addEventListener('pointerdown', beginWriting, { passive: false });
+        canvas.addEventListener('pointermove', writeStroke, { passive: false });
+        canvas.addEventListener('pointerup', endWriting, { passive: false });
+        canvas.addEventListener('pointerleave', endWriting, { passive: false });
+        canvas.addEventListener('pointercancel', endWriting, { passive: false });
+    } else {
+        canvas.addEventListener('mousedown', beginWriting, { passive: false });
+        canvas.addEventListener('mousemove', writeStroke, { passive: false });
+        canvas.addEventListener('mouseup', endWriting, { passive: false });
+        canvas.addEventListener('mouseleave', endWriting, { passive: false });
+        canvas.addEventListener('touchstart', beginWriting, { passive: false });
+        canvas.addEventListener('touchmove', writeStroke, { passive: false });
+        canvas.addEventListener('touchend', endWriting, { passive: false });
+    }
+    
+    console.log('Event listeners attached to canvas');
+
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+            resizeCanvasToDisplaySize();
+        }, 100);
+    });
+
+    if (clearButton) {
+        clearButton.addEventListener('click', () => {
+            console.log('Clear button clicked');
+            resetCanvas();
+            
+            // Clear the recognized text field if provided
+            if (recognizedTextField) {
+                recognizedTextField.value = '';
+                recognizedTextField.classList.remove('has-text');
+                recognizedTextField.style.boxShadow = 'none';
+            }
+            
+            if (statusElement) {
+                statusElement.textContent = '✍️ Écrivez ici avec votre doigt ou votre souris...';
+                statusElement.className = 'alert alert-info small mt-2 mb-2';
+            }
+        });
+    }
+
+    if (recognizeButton) {
+        recognizeButton.addEventListener('click', performRecognition);
+    }
+}
+
+function setupCameraHandwritingCanvas() {
+    if (window.useLiveCameraOverlayOcr) {
+        return;
+    }
+
+    if (!cameraHandwritingCanvas) {
+        return;
+    }
+
+    const ctx = cameraHandwritingCanvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) {
+        console.error('Camera handwriting context not available');
+        return;
+    }
+
+    let drawing = false;
+    let lastPoint = null;
+    let recognizeTimeout = null;
+
+    function syncCanvasSize() {
+        const rect = cameraHandwritingCanvas.getBoundingClientRect();
+        const width = Math.max(1, Math.round(rect.width));
+        const height = Math.max(1, Math.round(rect.height));
+
+        if (cameraHandwritingCanvas.width !== width || cameraHandwritingCanvas.height !== height) {
+            cameraHandwritingCanvas.width = width;
+            cameraHandwritingCanvas.height = height;
+        }
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, cameraHandwritingCanvas.width, cameraHandwritingCanvas.height);
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+    }
+
+    function getPoint(event) {
+        const rect = cameraHandwritingCanvas.getBoundingClientRect();
+        const source = event.touches ? event.touches[0] : event;
+
+        return {
+            x: source.clientX - rect.left,
+            y: source.clientY - rect.top,
+        };
+    }
+
+    function updateStatus(message, className) {
+        if (!cameraHandwritingStatus) {
+            return;
+        }
+
+        cameraHandwritingStatus.textContent = message;
+        cameraHandwritingStatus.className = className;
+    }
+
+    function drawDot(point) {
+        ctx.fillStyle = '#111111';
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function startDraw(event) {
+        if (event.cancelable) {
+            event.preventDefault();
+        }
+
+        syncCanvasSize();
+        drawing = true;
+        lastPoint = getPoint(event);
+        drawDot(lastPoint);
+        updateStatus('Trace detecte. Continuez a ecrire...', 'alert alert-info small mt-2 mb-2');
+    }
+
+    function moveDraw(event) {
+        if (!drawing || !lastPoint) {
+            return;
+        }
+
+        if (event.cancelable) {
+            event.preventDefault();
+        }
+
+        const point = getPoint(event);
+        ctx.beginPath();
+        ctx.moveTo(lastPoint.x, lastPoint.y);
+        ctx.lineTo(point.x, point.y);
+        ctx.stroke();
+        lastPoint = point;
+    }
+
+    function stopDraw(event) {
+        if (event && event.cancelable) {
+            event.preventDefault();
+        }
+
+        if (!drawing) {
+            return;
+        }
+
+        drawing = false;
+        lastPoint = null;
+        updateStatus('Trace capturee. Conversion automatique en cours...', 'alert alert-info small mt-2 mb-2');
+
+        clearTimeout(recognizeTimeout);
+        recognizeTimeout = setTimeout(() => {
+            if (recognizeCameraHandwritingBtn) {
+                recognizeCameraHandwritingBtn.click();
+            }
+        }, 600);
+    }
+
+    async function recognizeCameraCanvas() {
+        updateStatus('Conversion en texte en cours...', 'alert alert-info small mt-2 mb-2 processing');
+
+        try {
+            if (typeof window.Tesseract === 'undefined') {
+                throw new Error('Tesseract.js not loaded');
+            }
+
+            const { data: { text } } = await Tesseract.recognize(cameraHandwritingCanvas, 'eng');
+            const recognizedText = (text || '').replace(/\s+/g, ' ').trim();
+
+            if (cameraRecognizedText) {
+                cameraRecognizedText.value = recognizedText;
+                cameraRecognizedText.classList.toggle('has-text', Boolean(recognizedText));
+            }
+
+            if (recognizedText) {
+                updateStatus('Texte detecte : ' + recognizedText, 'alert alert-success small mt-2 mb-2 success');
+            } else {
+                updateStatus('Aucun texte detecte. Essayez un trait plus epais.', 'alert alert-warning small mt-2 mb-2');
+            }
+        } catch (error) {
+            console.error('Camera OCR failed:', error);
+            updateStatus('Erreur OCR: ' + (error.message || 'Impossible de convertir le texte'), 'alert alert-danger small mt-2 mb-2 error');
+        }
+    }
+
+    syncCanvasSize();
+    setTimeout(syncCanvasSize, 150);
+    setTimeout(syncCanvasSize, 500);
+
+    cameraHandwritingCanvas.style.touchAction = 'none';
+    cameraHandwritingCanvas.style.pointerEvents = 'auto';
+
+    cameraHandwritingCanvas.addEventListener('mousedown', startDraw, { passive: false });
+    cameraHandwritingCanvas.addEventListener('mousemove', moveDraw, { passive: false });
+    cameraHandwritingCanvas.addEventListener('mouseup', stopDraw, { passive: false });
+    cameraHandwritingCanvas.addEventListener('mouseleave', stopDraw, { passive: false });
+    cameraHandwritingCanvas.addEventListener('touchstart', startDraw, { passive: false });
+    cameraHandwritingCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+    cameraHandwritingCanvas.addEventListener('touchend', stopDraw, { passive: false });
+    document.addEventListener('mouseup', stopDraw, { passive: false });
+    document.addEventListener('touchend', stopDraw, { passive: false });
+
+    if (clearCameraHandwritingBtn) {
+        clearCameraHandwritingBtn.addEventListener('click', () => {
+            clearTimeout(recognizeTimeout);
+            syncCanvasSize();
+
+            if (cameraRecognizedText) {
+                cameraRecognizedText.value = '';
+                cameraRecognizedText.classList.remove('has-text');
+                cameraRecognizedText.style.boxShadow = 'none';
+            }
+
+            updateStatus('Ecrivez ici avec votre doigt ou votre souris...', 'alert alert-info small mt-2 mb-2');
+        });
+    }
+
+    if (recognizeCameraHandwritingBtn) {
+        recognizeCameraHandwritingBtn.addEventListener('click', recognizeCameraCanvas);
+    }
+
+    window.addEventListener('resize', () => {
+        clearTimeout(recognizeTimeout);
+        syncCanvasSize();
+    });
+}
+
+function setupFilterHandwritingCanvas() {
+    if (!handwritingCanvas) {
+        return;
+    }
+
+    const ctx = handwritingCanvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) {
+        console.error('Filter handwriting context not available');
+        return;
+    }
+
+    const queryInput = document.getElementById('searchQuery');
+    let drawing = false;
+    let lastPoint = null;
+    let recognitionTimeout = null;
+
+    function setStatus(message, className = 'small text-muted mt-2') {
+        if (!handwritingStatus) {
+            return;
+        }
+
+        handwritingStatus.textContent = message;
+        handwritingStatus.className = className;
+    }
+
+    function syncCanvas() {
+        const rect = handwritingCanvas.getBoundingClientRect();
+        const width = Math.max(1, Math.round(rect.width));
+        const height = Math.max(1, Math.round(rect.height));
+
+        if (handwritingCanvas.width !== width || handwritingCanvas.height !== height) {
+            handwritingCanvas.width = width;
+            handwritingCanvas.height = height;
+        }
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, handwritingCanvas.width, handwritingCanvas.height);
+        ctx.strokeStyle = '#000000';
+        ctx.fillStyle = '#000000';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+    }
+
+    function restoreBrush() {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = '#000000';
+        ctx.fillStyle = '#000000';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+    }
+
+    function getPoint(event) {
+        const rect = handwritingCanvas.getBoundingClientRect();
+        const source = event.touches ? event.touches[0] : event;
+
+        return {
+            x: source.clientX - rect.left,
+            y: source.clientY - rect.top,
+        };
+    }
+
+    function drawDot(point) {
+        restoreBrush();
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    function startStroke(event) {
+        if (event.cancelable) {
+            event.preventDefault();
+        }
+
+        drawing = true;
+        lastPoint = getPoint(event);
+        drawDot(lastPoint);
+        setStatus('Trace detectee. Continuez a ecrire...', 'alert alert-info small mt-2 mb-2');
+    }
+
+    function moveStroke(event) {
+        if (!drawing || !lastPoint) {
+            return;
+        }
+
+        if (event.cancelable) {
+            event.preventDefault();
+        }
+
+        const point = getPoint(event);
+        restoreBrush();
+        ctx.beginPath();
+        ctx.moveTo(lastPoint.x, lastPoint.y);
+        ctx.lineTo(point.x, point.y);
+        ctx.stroke();
+        drawDot(point);
+        lastPoint = point;
+    }
+
+    function stopStroke(event) {
+        if (!drawing) {
+            return;
+        }
+
+        if (event && event.cancelable) {
+            event.preventDefault();
+        }
+
+        drawing = false;
+        lastPoint = null;
+        setStatus('Trace capturee. Conversion automatique en cours...', 'alert alert-info small mt-2 mb-2');
+
+        clearTimeout(recognitionTimeout);
+        recognitionTimeout = setTimeout(() => {
+            recognizeStroke();
+        }, 700);
+    }
+
+    async function recognizeStroke() {
+        setStatus('Conversion en texte en cours...', 'alert alert-info small mt-2 mb-2');
+
+        try {
+            if (typeof window.Tesseract === 'undefined') {
+                throw new Error('Tesseract.js not loaded');
+            }
+
+            const result = await window.Tesseract.recognize(handwritingCanvas, 'eng');
+            const recognizedText = (result?.data?.text || '').replace(/\s+/g, ' ').trim();
+
+            if (handwritingRecognizedText) {
+                handwritingRecognizedText.value = recognizedText;
+            }
+
+            if (queryInput) {
+                queryInput.value = recognizedText;
+            }
+
+            if (recognizedText) {
+                setStatus('Texte detecte : ' + recognizedText, 'alert alert-success small mt-2 mb-2');
+            } else {
+                setStatus('Aucun texte detecte. Essayez d ecrire plus gros et plus clairement.', 'alert alert-warning small mt-2 mb-2');
+            }
+        } catch (error) {
+            console.error('Filter handwriting OCR failed:', error);
+            setStatus('Erreur OCR: ' + (error.message || 'Impossible de convertir le texte'), 'alert alert-danger small mt-2 mb-2');
+        }
+    }
+
+    function clearStroke(event) {
+        if (event && event.cancelable) {
+            event.preventDefault();
+        }
+
+        clearTimeout(recognitionTimeout);
+        syncCanvas();
+
+        if (handwritingRecognizedText) {
+            handwritingRecognizedText.value = '';
+        }
+
+        if (queryInput) {
+            queryInput.value = '';
+        }
+
+        setStatus('Ecrivez ici avec votre doigt ou votre souris.', 'small text-muted mt-2');
+    }
+
+    syncCanvas();
+    setTimeout(syncCanvas, 150);
+    setTimeout(syncCanvas, 500);
+
+    handwritingCanvas.style.touchAction = 'none';
+    handwritingCanvas.style.pointerEvents = 'auto';
+    handwritingCanvas.style.backgroundColor = '#ffffff';
+
+    if (window.PointerEvent) {
+        handwritingCanvas.addEventListener('pointerdown', startStroke, { passive: false });
+        handwritingCanvas.addEventListener('pointermove', moveStroke, { passive: false });
+        handwritingCanvas.addEventListener('pointerup', stopStroke, { passive: false });
+        handwritingCanvas.addEventListener('pointerleave', stopStroke, { passive: false });
+        handwritingCanvas.addEventListener('pointercancel', stopStroke, { passive: false });
+        document.addEventListener('pointerup', stopStroke, { passive: false });
+    } else {
+        handwritingCanvas.addEventListener('mousedown', startStroke, { passive: false });
+        handwritingCanvas.addEventListener('mousemove', moveStroke, { passive: false });
+        handwritingCanvas.addEventListener('mouseup', stopStroke, { passive: false });
+        handwritingCanvas.addEventListener('mouseleave', stopStroke, { passive: false });
+        handwritingCanvas.addEventListener('touchstart', startStroke, { passive: false });
+        handwritingCanvas.addEventListener('touchmove', moveStroke, { passive: false });
+        handwritingCanvas.addEventListener('touchend', stopStroke, { passive: false });
+        document.addEventListener('mouseup', stopStroke, { passive: false });
+        document.addEventListener('touchend', stopStroke, { passive: false });
+    }
+
+    if (clearHandwritingBtn) {
+        clearHandwritingBtn.addEventListener('click', clearStroke);
+    }
+
+    if (recognizeHandwritingBtn) {
+        recognizeHandwritingBtn.addEventListener('click', (event) => {
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+            recognizeStroke();
+        });
+    }
+
+    window.addEventListener('resize', () => {
+        clearTimeout(recognitionTimeout);
+        syncCanvas();
+    });
+}
+
+setupFilterHandwritingCanvas();
+
+console.log('=== Camera Handwriting Setup Starting ===');
+console.log('Camera canvas:', cameraHandwritingCanvas ? 'Found' : 'NOT FOUND');
+console.log('Clear button:', clearCameraHandwritingBtn ? 'Found' : 'NOT FOUND');
+console.log('Recognize button:', recognizeCameraHandwritingBtn ? 'Found' : 'NOT FOUND');
+console.log('Status element:', cameraHandwritingStatus ? 'Found' : 'NOT FOUND');
+console.log('Text field:', cameraRecognizedText ? 'Found' : 'NOT FOUND');
+
+if (cameraHandwritingCanvas) {
+    console.log('Canvas dimensions:', cameraHandwritingCanvas.width, 'x', cameraHandwritingCanvas.height);
+    console.log('Canvas displayed as:', window.getComputedStyle(cameraHandwritingCanvas).width, 'x', window.getComputedStyle(cameraHandwritingCanvas).height);
+}
+
+setupCameraHandwritingCanvas();
+
+console.log('=== Camera Handwriting Setup Complete ===');
+console.log('Ready to write and convert text!');
+
+// Re-initialize canvas when camera tab is shown
+if (cameraTab) {
+    cameraTab.addEventListener('click', () => {
+        setTimeout(() => {
+            if (cameraHandwritingCanvas) {
+                window.dispatchEvent(new Event('resize'));
+                console.log('Camera canvas re-initialized on tab click');
+            }
+        }, 100);
+    });
+}
+
+if (applyCameraTextToSearchBtn) {
+    applyCameraTextToSearchBtn.addEventListener('click', () => {
+        const queryInput = document.getElementById('searchQuery');
+        const text = cameraRecognizedText?.value?.trim() || '';
+
+        if (queryInput && text) {
+            queryInput.value = text;
+        }
+
+        if (cameraHandwritingStatus) {
+            cameraHandwritingStatus.textContent = text
+                ? 'Texte ajoute au champ de recherche.'
+                : 'Aucun texte converti a utiliser.';
+            cameraHandwritingStatus.className = text ? 'small text-success mt-2' : 'small text-warning mt-2';
+        }
+    });
+}
+
+if (searchFromCameraTextBtn) {
+    searchFromCameraTextBtn.addEventListener('click', () => {
+        const queryInput = document.getElementById('searchQuery');
+        const text = cameraRecognizedText?.value?.trim() || '';
+
+        if (!text) {
+            if (cameraHandwritingStatus) {
+                cameraHandwritingStatus.textContent = 'Convertissez d abord votre ecriture en texte.';
+                cameraHandwritingStatus.className = 'small text-warning mt-2';
+            }
+            return;
+        }
+
+        if (queryInput) {
+            queryInput.value = text;
+        }
+
+        const filtersTab = document.getElementById('filters-tab');
+        if (filtersTab && filtersTab.getAttribute('href')) {
+            window.location.href = filtersTab.getAttribute('href');
+            return;
+        }
+
+        window.handleFilterSearch();
+    });
+}
+
+document.getElementById('closeResults').addEventListener('click', () => {
+    document.getElementById('searchResults').style.display = 'none';
+});
+
+}); // Close DOMContentLoaded
+
+// ============ UTILITY FUNCTIONS (GLOBAL SCOPE FOR CROSS-CONTEXT ACCESS) ============
+
+function getFilterValues() {
+    const queryInput = document.getElementById('searchQuery');
+    const recognizedTextInput = document.getElementById('simpleHandwritingRecognizedText');
+    const queryValue = ((queryInput && queryInput.value) || '').trim();
+    const recognizedValue = ((recognizedTextInput && recognizedTextInput.value) || '').trim();
+
+    return {
+        query: queryValue || recognizedValue,
+        destinationIds: Array.from((document.getElementById('destinationSelect') && document.getElementById('destinationSelect').selectedOptions) || []).map(function (o) { return o.value; }),
+        activityIds: Array.from((document.getElementById('activitySelect') && document.getElementById('activitySelect').selectedOptions) || []).map(function (o) { return o.value; }),
+        minPrice: parseInt((document.getElementById('minPrice') && document.getElementById('minPrice').value) || '') || 0,
+        maxPrice: parseInt((document.getElementById('maxPrice') && document.getElementById('maxPrice').value) || '') || 10000,
+        startDate: (document.getElementById('startDate') && document.getElementById('startDate').value) || null,
+        endDate: (document.getElementById('endDate') && document.getElementById('endDate').value) || null,
+    };
+}
+
+async function performDrawingSearch(drawingData, filters) {
+    try {
+        showLoadingIndicator(true);
+        
+        const url = '{{ path("api_voyage_drawing_search") }}';
+        console.log('Drawing Search - URL:', url);
+        console.log('Drawing Search - Method: POST');
+        console.log('Drawing Search - Data:', { drawingData: drawingData.substring(0, 50) + '...', filters });
+        
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ drawingData, filters })
+        });
+        
+        console.log('Drawing Search - Response Status:', response.status);
+        
+        if (!response.ok) {
+            const errorData = await response.json();
+            console.error('Drawing Search - Error Response:', errorData);
+            throw new Error(errorData.message || 'Search failed');
+        }
+        
+        const data = await response.json();
+        displayResults(data.results);
+    } catch (error) {
+        console.error('Drawing Search Error:', error);
+        showNotification('Erreur lors de la recherche: ' + error.message, 'danger');
+    } finally {
+        showLoadingIndicator(false);
+    }
+}
+
+async function performImageSearch(imageData, detections, filters) {
+    try {
+        showLoadingIndicator(true);
+        
+        const url = '{{ path("api_voyage_image_search") }}';
+        console.log('Image Search - URL:', url);
+        console.log('Image Search - Method: POST');
+        console.log('Image Search - Detections:', detections);
+        
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imageData, detections, filters })
+        });
+        
+        console.log('Image Search - Response Status:', response.status);
+        
+        if (!response.ok) {
+            const errorData = await response.json();
+            console.error('Image Search - Error Response:', errorData);
+            throw new Error(errorData.message || 'Search failed');
+        }
+        
+        const data = await response.json();
+        displayResults(data.results);
+    } catch (error) {
+        console.error('Image Search Error:', error);
+        showNotification('Erreur lors de la recherche: ' + error.message, 'danger');
+    } finally {
+        showLoadingIndicator(false);
+    }
+}
+
+async function performGeminiImageSearch(imageData, prompt) {
+    try {
+        showLoadingIndicator(true);
+
+        const response = await fetch('{{ path("api_voyage_gemini_image_search") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imageData, prompt })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || 'Gemini image analysis failed');
+        }
+
+        displayGeminiAnalysis(data.analysis || {});
+        displayResults(data.results || []);
+        setGeminiStatus('Analyse terminee. ' + (data.count || 0) + ' voyage(s) trouve(s).', 'alert alert-success mt-3 mb-0');
+    } catch (error) {
+        console.error('Gemini Image Search Error:', error);
+        setGeminiStatus('Erreur Gemini: ' + error.message, 'alert alert-danger mt-3 mb-0');
+        showNotification('Erreur lors de l analyse IA: ' + error.message, 'danger');
+    } finally {
+        showLoadingIndicator(false);
+    }
+}
+
+function setGeminiStatus(message, className) {
+    const geminiStatus = document.getElementById('geminiStatus');
+    if (!geminiStatus) {
+        return;
+    }
+
+    geminiStatus.textContent = message;
+    geminiStatus.className = className;
+}
+
+function renderGeminiBadgeList(elementId, items) {
+    const container = document.getElementById(elementId);
+    if (!container) {
+        return;
+    }
+
+    const safeItems = Array.isArray(items) ? items.filter(Boolean) : [];
+
+    if (safeItems.length === 0) {
+        container.innerHTML = '<span class="text-muted small">Aucun indice detecte</span>';
+        return;
+    }
+
+    container.innerHTML = safeItems.map(function (item) {
+        return '<span class="badge bg-secondary me-2 mb-2">' + item + '</span>';
+    }).join('');
+}
+
+function displayGeminiAnalysis(analysis) {
+    const card = document.getElementById('geminiAnalysisCard');
+    const summary = document.getElementById('geminiSummary');
+
+    if (!card || !summary) {
+        return;
+    }
+
+    summary.textContent = (analysis && analysis.summary) ? analysis.summary : 'Aucun resume disponible.';
+
+    renderGeminiBadgeList('geminiIdentifiedPlace', [
+        analysis.identifiedPlace || null,
+        analysis.placeType ? ('Type: ' + analysis.placeType) : null
+    ]);
+
+    renderGeminiBadgeList('geminiLocationDetails', [
+        analysis.country || null,
+        analysis.region || null,
+        analysis.city || null
+    ]);
+
+    renderGeminiBadgeList('geminiLandmark', [
+        analysis.landmark || null
+    ]);
+
+    renderGeminiBadgeList('geminiSearchTerms', [
+        analysis.confidence ? ('Confiance: ' + analysis.confidence) : null
+    ].concat(Array.isArray(analysis.searchTerms) ? analysis.searchTerms : []));
+
+    card.style.display = 'block';
+}
+
+window.handleGeminiImageSearch = function handleGeminiImageSearch(event) {
+    if (event && event.preventDefault) {
+        event.preventDefault();
+    }
+
+    const promptField = document.getElementById('geminiPrompt');
+
+    if (!geminiSelectedImageData) {
+        setGeminiStatus('Choisissez une image avant de lancer Gemini.', 'alert alert-warning mt-3 mb-0');
+        showNotification('Veuillez importer une image d abord.', 'warning');
+        return;
+    }
+
+    setGeminiStatus('Analyse Gemini en cours...', 'alert alert-info mt-3 mb-0');
+    performGeminiImageSearch(geminiSelectedImageData, promptField ? promptField.value.trim() : '');
+};
+
+async function performCameraOcr(imageData) {
+    const response = await fetch('{{ path("api_voyage_camera_ocr") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageData })
+    });
+
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+        throw new Error(data.error || data.details || 'Camera OCR failed');
+    }
+
+    return data.text || '';
+}
+
+async function runLiveCameraOcrFrame() {
+    if (liveCameraOcrBusy) {
+        return;
+    }
+
+    const video = document.getElementById('cameraStream');
+    const textField = document.getElementById('cameraRecognizedText');
+    const statusElement = document.getElementById('cameraHandwritingStatus');
+    const overlay = document.getElementById('drawingOverlay');
+
+    if (!video || video.style.display === 'none' || !window.stream) {
+        return;
+    }
+
+    if (!video.videoWidth || !video.videoHeight) {
+        return;
+    }
+
+    liveCameraOcrBusy = true;
+
+    try {
+        const overlayHasInk = Boolean(
+            overlay &&
+            overlay.style.display !== 'none' &&
+            overlay.dataset.hasInk === 'true'
+        );
+
+        if (overlayHasInk) {
+            if (statusElement) {
+                statusElement.textContent = 'Ecriture detectee sur la camera. Analyse des traits en cours...';
+                statusElement.className = 'alert alert-info small mt-2 mb-2';
+            }
+            return;
+        }
+
+        const frameCanvas = document.createElement('canvas');
+        frameCanvas.width = video.videoWidth;
+        frameCanvas.height = video.videoHeight;
+        const frameCtx = frameCanvas.getContext('2d', { willReadFrequently: true });
+        frameCtx.drawImage(video, 0, 0, frameCanvas.width, frameCanvas.height);
+
+        let recognizedText = '';
+
+        try {
+            recognizedText = await performCameraOcr(frameCanvas.toDataURL('image/png'));
+        } catch (pythonError) {
+            if (typeof window.Tesseract === 'undefined') {
+                throw pythonError;
+            }
+
+            const result = await window.Tesseract.recognize(frameCanvas, 'eng');
+            recognizedText = (result?.data?.text || '').replace(/\s+/g, ' ').trim();
+        }
+
+        if (recognizedText && recognizedText !== liveCameraOcrLastText) {
+            liveCameraOcrLastText = recognizedText;
+            if (textField) {
+                textField.value = recognizedText;
+                textField.classList.add('has-text');
+            }
+
+            if (statusElement) {
+                statusElement.textContent = 'Texte detecte depuis le flux camera : ' + recognizedText;
+                statusElement.className = 'alert alert-success small mt-2 mb-2 success';
+            }
+        } else if (!recognizedText && statusElement) {
+            statusElement.textContent = 'Analyse du flux camera en cours... montrez du texte clairement a la camera.';
+            statusElement.className = 'alert alert-info small mt-2 mb-2';
+        }
+    } catch (error) {
+        console.error('Live camera frame OCR failed:', error);
+        if (statusElement) {
+            statusElement.textContent = 'Erreur OCR live: ' + (error.message || 'Impossible d analyser le flux camera');
+            statusElement.className = 'alert alert-danger small mt-2 mb-2 error';
+        }
+    } finally {
+        liveCameraOcrBusy = false;
+    }
+}
+
+function startLiveCameraOcr() {
+    stopLiveCameraOcr();
+    liveCameraOcrLastText = '';
+    liveCameraOcrTimer = window.setInterval(runLiveCameraOcrFrame, 1200);
+    window.setTimeout(runLiveCameraOcrFrame, 350);
+}
+
+function stopLiveCameraOcr() {
+    if (liveCameraOcrTimer) {
+        window.clearInterval(liveCameraOcrTimer);
+        liveCameraOcrTimer = null;
+    }
+    liveCameraOcrBusy = false;
+}
+
+async function performCombinedSearch(filters) {
+    console.log('🟢 performCombinedSearch called with filters:', filters);
+    try {
+        showLoadingIndicator(true);
+        console.log('✓ Loading indicator shown');
+        
+        const url = '{{ path("api_voyage_combined_search") }}';
+        console.log('Combined Search - URL:', url);
+        console.log('Combined Search - Method: POST');
+        console.log('Combined Search - Filters:', filters);
+        
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(filters)
+        });
+        
+        console.log('Combined Search - Response Status:', response.status);
+        
+        if (!response.ok) {
+            const errorData = await response.json();
+            console.error('Combined Search - Error Response:', errorData);
+            throw new Error(errorData.message || 'Search failed');
+        }
+        
+        const data = await response.json();
+        displayResults(data.results);
+    } catch (error) {
+        console.error('Combined Search Error:', error);
+        showNotification('Erreur lors de la recherche: ' + error.message, 'danger');
+    } finally {
+        showLoadingIndicator(false);
+    }
+}
+
+function displayResults(results) {
+    const resultsList = document.getElementById('resultsList');
+    const resultCount = document.getElementById('resultCount');
+    const noResults = document.getElementById('noResults');
+    const searchResults = document.getElementById('searchResults');
+    
+    resultsList.innerHTML = '';
+    
+    if (results.length === 0) {
+        noResults.style.display = 'block';
+        resultCount.textContent = '0';
+    } else {
+        noResults.style.display = 'none';
+        resultCount.textContent = results.length;
+        
+        results.forEach(voyage => {
+            const col = document.createElement('div');
+            col.className = 'col-md-6 col-lg-4 mb-4';
+            col.innerHTML = `
+                <div class="card result-card h-100">
+                    ${voyage.image ? `<img src="${voyage.image}" class="card-img-top" alt="${voyage.type}">` : ''}
+                    <div class="card-body">
+                        <h5 class="card-title">${voyage.type}</h5>
+                        <p class="card-text">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i> ${voyage.dateDepart} à ${voyage.dateRetour}
+                            </small>
+                        </p>
+                        <p class="card-text">
+                            <strong class="text-primary">${voyage.prix} TND</strong>
+                        </p>
+                        <p class="card-text">
+                            <small>${voyage.placesDisponibles} places disponibles</small>
+                        </p>
+                        ${voyage.destinations.length > 0 ? `
+                            <p class="card-text">
+                                <strong>Destinations:</strong><br>
+                                ${voyage.destinations.map(d => `<span class="badge bg-secondary">${d}</span>`).join(' ')}
+                            </p>
+                        ` : ''}
+                        ${voyage.activities.length > 0 ? `
+                            <p class="card-text">
+                                <strong>Activités:</strong><br>
+                                ${voyage.activities.map(a => `<span class="badge bg-info">${a}</span>`).join(' ')}
+                            </p>
+                        ` : ''}
+                        <a href="/voyage/${voyage.id}" class="btn btn-primary btn-sm w-100 mt-2">
+                            <i class="fas fa-eye"></i> Voir Plus
+                        </a>
+                    </div>
+                </div>
+            `;
+            resultsList.appendChild(col);
+        });
+    }
+    
+    searchResults.style.display = 'block';
+    searchResults.scrollIntoView({ behavior: 'smooth' });
+}
+
+function showLoadingIndicator(show) {
+    document.getElementById('loadingIndicator').style.display = show ? 'block' : 'none';
+}
+
+window.showNotification = function showNotification(message, type = 'info') {
+    const toast = document.getElementById('notificationToast');
+    const title = document.getElementById('toastTitle');
+    const body = document.getElementById('toastMessage');
+    
+    const typeMap = {
+        'success': { icon: '✓', color: 'success' },
+        'danger': { icon: '✕', color: 'danger' },
+        'info': { icon: 'ℹ', color: 'info' },
+        'warning': { icon: '⚠', color: 'warning' }
+    };
+    
+    title.textContent = ((typeMap[type] && typeMap[type].icon) || '') + ' ' + type.toUpperCase();
+    body.textContent = message;
+    toast.className = `toast`;
+    
+    const bsToast = new bootstrap.Toast(toast);
+    bsToast.show();
+};
+
+// Global handler functions (OUTSIDE DOMContentLoaded for onclick access)
+window.handleFilterSearch = function handleFilterSearch(event) {
+    if (event) event.preventDefault();
+    console.log('🔴 handleFilterSearch called via onclick');
+    try {
+        const filters = getFilterValues();
+        console.log('✓ Filters retrieved:', filters);
+        performCombinedSearch(filters);
+    } catch (err) {
+        console.error('❌ Error in handleFilterSearch:', err);
+        showNotification('Erreur: ' + err.message, 'danger');
+    }
+};
+
+window.handleRecognizedTextSearch = function handleRecognizedTextSearch(event) {
+    if (event) event.preventDefault();
+
+    const recognizedTextField = document.getElementById('simpleHandwritingRecognizedText');
+    const queryInput = document.getElementById('searchQuery');
+    const recognizedText = ((recognizedTextField && recognizedTextField.value) || '').trim();
+
+    if (!recognizedText) {
+        showNotification('Convertissez d abord votre ecriture en texte.', 'warning');
+        return;
+    }
+
+    if (queryInput) {
+        queryInput.value = recognizedText;
+    }
+
+    window.handleFilterSearch();
+};
+
+window.handleImageSearch = function handleImageSearch(event) {
+    if (event) event.preventDefault();
+    console.log('🔴 handleImageSearch called via onclick');
+    try {
+        if (detectedObjects.length === 0) {
+            showNotification('Aucun objet détecté. Prenez une autre photo.', 'warning');
+            return;
+        }
+        const filters = getFilterValues();
+        console.log('✓ Image Search - Detections:', detectedObjects);
+        console.log('✓ Image Search - Filters:', filters);
+        performImageSearch(capturedImage, detectedObjects, filters);
+    } catch (err) {
+        console.error('❌ Error in handleImageSearch:', err);
+        showNotification('Erreur: ' + err.message, 'danger');
+    }
+};
+
+window.handleDrawingSearch = function handleDrawingSearch(event) {
+    if (event) event.preventDefault();
+    console.log('🔴 handleDrawingSearch called via onclick');
+    try {
+        const canvas = document.getElementById('drawingCanvas');
+        if (!canvas) {
+            throw new Error('Canvas element not found');
+        }
+        const drawingData = canvas.toDataURL();
+        const filters = getFilterValues();
+        console.log('✓ Drawing Search - Canvas size:', canvas.width, 'x', canvas.height);
+        console.log('✓ Drawing Search - Filters:', filters);
+        performDrawingSearch(drawingData, filters);
+    } catch (err) {
+        console.error('❌ Error in handleDrawingSearch:', err);
+        showNotification('Erreur: ' + err.message, 'danger');
+    }
+};
+
+// ============ CAMERA CONTROL FUNCTIONS (Global) ============
+
+async function startCamera(event) {
+    if (event) event.preventDefault();
+    console.log('🔴 startCamera called via onclick');
+    try {
+        if (stream) {
+            console.log('✓ Camera already active');
+            return;
+        }
+
+        const cameraStream = document.getElementById('cameraStream');
+        const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+        const cameraCanvas = document.getElementById('cameraCanvas');
+        const capturePhotoBtn = document.getElementById('capturePhoto');
+        const stopCameraBtn = document.getElementById('stopCamera');
+        const toggleCameraBtn = document.getElementById('toggleCamera');
+        
+        if (!cameraStream || !cameraPlaceholder || !capturePhotoBtn || !stopCameraBtn || !toggleCameraBtn) {
+            throw new Error('Camera UI elements not found');
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Votre navigateur ne supporte pas getUserMedia');
+        }
+        
+        stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                width: { ideal: 640 },
+                height: { ideal: 480 },
+                facingMode: 'environment'
+            } 
+        });
+        console.log('✓ Camera stream acquired');
+        
+        cameraStream.setAttribute('playsinline', 'true');
+        cameraStream.muted = true;
+        cameraStream.srcObject = stream;
+        await cameraStream.play();
+
+        if (cameraCanvas) {
+            cameraCanvas.style.display = 'none';
+        }
+
+        cameraStream.style.display = 'block';
+        cameraPlaceholder.style.display = 'none';
+        if (drawingOverlay) drawingOverlay.style.display = 'block';
+        capturePhotoBtn.style.display = 'none';
+        stopCameraBtn.style.display = 'inline-block';
+        toggleCameraBtn.style.display = 'none';
+        if (searchByImageBtn) searchByImageBtn.style.display = 'none';
+        if (typeof window.syncLiveCameraOverlay === 'function') {
+            setTimeout(() => window.syncLiveCameraOverlay(), 150);
+        }
+        startLiveCameraOcr();
+
+        showNotification('Caméra démarrée', 'success');
+    } catch (error) {
+        console.error('❌ Camera error:', error);
+        let errorMsg = 'Erreur d\'accès à la caméra';
+        if (error.name === 'NotAllowedError') {
+            errorMsg = 'Accès à la caméra refusé. Vérifiez les permissions.';
+        } else if (error.name === 'NotFoundError') {
+            errorMsg = 'Aucune caméra trouvée.';
+        } else if (error.name === 'NotReadableError') {
+            errorMsg = 'La caméra est peut-être utilisée par une autre application.';
+        } else if (error.name === 'SecurityError') {
+            errorMsg = 'Erreur de sécurité. Assurez-vous d\'utiliser HTTPS.';
+        } else if (error.message) {
+            errorMsg = error.message;
+        }
+        showNotification(errorMsg, 'danger');
+    }
+}
+
+async function captureImage(event) {
+    if (event) event.preventDefault();
+    console.log('🔴 captureImage called via onclick');
+    try {
+        const cameraCanvas = document.getElementById('cameraCanvas');
+        const cameraStream = document.getElementById('cameraStream');
+        const capturePhotoBtn = document.getElementById('capturePhoto');
+        const searchByImageBtn = document.getElementById('searchByImage');
+        const previewWrapper = document.getElementById('cameraCapturePreview');
+        const previewImage = document.getElementById('cameraCapturePreviewImage');
+        
+        if (!cameraStream || !cameraCanvas) throw new Error('Canvas or video element not found');
+        
+        const ctx = cameraCanvas.getContext('2d');
+        ctx.drawImage(cameraStream, 0, 0, cameraCanvas.width, cameraCanvas.height);
+        capturedImage = cameraCanvas.toDataURL();
+
+        if (previewImage) {
+            previewImage.src = capturedImage;
+        }
+        if (previewWrapper) {
+            previewWrapper.style.display = 'block';
+        }
+        
+        console.log('✓ Photo captured');
+        showNotification('Photo capturée', 'info');
+        
+        // Show analyze button
+        searchByImageBtn.style.display = 'inline-block';
+        capturePhotoBtn.style.display = 'inline-block'; // Allow another capture
+        
+        // Run TensorFlow object detection
+        await detectObjectsInImage(cameraCanvas);
+
+        const recognizedText = await performCameraOcr(capturedImage);
+        if (cameraRecognizedText) {
+            cameraRecognizedText.value = recognizedText;
+            cameraRecognizedText.classList.toggle('has-text', Boolean(recognizedText));
+        }
+
+        if (cameraHandwritingStatus) {
+            if (recognizedText) {
+                cameraHandwritingStatus.textContent = 'Texte detecte depuis la camera : ' + recognizedText;
+                cameraHandwritingStatus.className = 'alert alert-success small mt-2 mb-2 success';
+            } else {
+                cameraHandwritingStatus.textContent = 'Aucun texte detecte dans la photo capturee.';
+                cameraHandwritingStatus.className = 'alert alert-warning small mt-2 mb-2';
+            }
+        }
+    } catch (error) {
+        console.error('❌ Capture error:', error);
+        showNotification('Erreur lors de la capture: ' + error.message, 'danger');
+    }
+}
+
+function stopCameraStream(event) {
+    if (event) event.preventDefault();
+    console.log('🔴 stopCameraStream called via onclick');
+    try {
+        const cameraStream = document.getElementById('cameraStream');
+        const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+        const capturePhotoBtn = document.getElementById('capturePhoto');
+        const stopCameraBtn = document.getElementById('stopCamera');
+        const toggleCameraBtn = document.getElementById('toggleCamera');
+        const drawingOverlay = document.getElementById('drawingOverlay');
+        const searchByImageBtn = document.getElementById('searchByImage');
+        const previewWrapper = document.getElementById('cameraCapturePreview');
+        const previewImage = document.getElementById('cameraCapturePreviewImage');
+        
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+        
+        cameraStream.style.display = 'none';
+        cameraPlaceholder.style.display = 'flex';
+        capturePhotoBtn.style.display = 'none';
+        stopCameraBtn.style.display = 'none';
+        toggleCameraBtn.style.display = 'inline-block';
+        searchByImageBtn.style.display = 'none';
+        if (drawingOverlay) drawingOverlay.style.display = 'none';
+        if (typeof window.clearLiveCameraOverlay === 'function') {
+            window.clearLiveCameraOverlay();
+        }
+        stopLiveCameraOcr();
+
+        if (previewWrapper) {
+            previewWrapper.style.display = 'none';
+        }
+        if (previewImage) {
+            previewImage.removeAttribute('src');
+        }
+        
+        console.log('✓ Camera stopped');
+        showNotification('Caméra arrêtée', 'info');
+    } catch (error) {
+        console.error('❌ Stop error:', error);
+        showNotification('Erreur lors de l\'arrêt de la caméra: ' + error.message, 'danger');
+    }
+}
+
+// ============ TENSORFLOW OBJECT DETECTION (Global) ============
+
+async function detectObjectsInImage(canvasElement) {
+    try {
+        console.log('🔴 detectObjectsInImage called');
+        showLoadingIndicator(true);
+        
+        // Load the COCO-SSD model
+        const model = await cocoSsd.load();
+        console.log('✓ Model loaded');
+        
+        // Run predictions on the canvas
+        const predictions = await model.estimateObjects(canvasElement);
+        console.log('✓ Predictions:', predictions.length, 'objects found');
+        
+        // Format predictions for display
+        detectedObjects = predictions.map(p => ({
+            label: p.class,
+            confidence: (p.score * 100).toFixed(2),
+            bbox: p.bbox
+        }));
+
+        displayDetections(detectedObjects);
+        showNotification(`${detectedObjects.length} objet(s) détecté(s)`, 'success');
+    } catch (error) {
+        console.error('❌ Detection error:', error);
+        showNotification('Erreur lors de l\'analyse: ' + error.message, 'danger');
+    } finally {
+        showLoadingIndicator(false);
+    }
+}
+
+function displayDetections(objects) {
+    try {
+        const detectionsList = document.getElementById('detectionsList');
+        const detectionsDiv = document.getElementById('detections');
+        
+        if (!detectionsList || !detectionsDiv) {
+            console.error('❌ Detections elements not found');
+            return;
+        }
+        
+        detectionsList.innerHTML = '';
+        objects.forEach(obj => {
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-info m-2';
+            badge.textContent = `${obj.label} (${obj.confidence}%)`;
+            detectionsList.appendChild(badge);
+        });
+        
+        detectionsDiv.style.display = 'block';
+        console.log('✓ Detections displayed');
+    } catch (error) {
+        console.error('❌ Display error:', error);
+    }
+}
+</script>
+
+<script>
+window.handleCameraStartClick = function(event) {
+    if (event) {
+        event.preventDefault();
+    }
+
+    const cameraStatus = document.getElementById('cameraStatus');
+    if (cameraStatus) {
+        cameraStatus.className = 'alert alert-info mt-3';
+        cameraStatus.textContent = 'Button clicked. Starting camera...';
+    }
+
+    return window.startCamera(event);
+};
+
+window.startCamera = async function(event) {
+    if (event) {
+        event.preventDefault();
+    }
+
+    try {
+        const cameraStream = document.getElementById('cameraStream');
+        const cameraCanvas = document.getElementById('cameraCanvas');
+        const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+        const toggleCameraBtn = document.getElementById('toggleCamera');
+        const capturePhotoBtn = document.getElementById('capturePhoto');
+        const stopCameraBtn = document.getElementById('stopCamera');
+        const cameraStatus = document.getElementById('cameraStatus');
+        const drawingOverlay = document.getElementById('drawingOverlay');
+        const searchByImageBtn = document.getElementById('searchByImage');
+        const previewWrapper = document.getElementById('cameraCapturePreview');
+        const previewImage = document.getElementById('cameraCapturePreviewImage');
+
+        if (!cameraStream || !cameraPlaceholder || !toggleCameraBtn || !capturePhotoBtn || !stopCameraBtn) {
+            throw new Error('Camera UI elements not found');
+        }
+
+        if (window.stream) {
+            if (cameraStatus) {
+                cameraStatus.className = 'alert alert-success mt-3';
+                cameraStatus.textContent = 'Camera already running.';
+            }
+            return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Camera API is not supported in this browser');
+        }
+
+        if (cameraStatus) {
+            cameraStatus.className = 'alert alert-info mt-3';
+            cameraStatus.textContent = 'Requesting camera access...';
+        }
+
+        try {
+            window.stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 640 },
+                    height: { ideal: 480 }
+                },
+                audio: false
+            });
+        } catch (primaryError) {
+            if (cameraStatus) {
+                cameraStatus.className = 'alert alert-warning mt-3';
+                cameraStatus.textContent = 'Primary camera request failed, retrying...';
+            }
+
+            window.stream = await navigator.mediaDevices.getUserMedia({
+                video: true,
+                audio: false
+            });
+        }
+
+        cameraStream.srcObject = window.stream;
+        cameraStream.onloadedmetadata = async function() {
+            try {
+                await cameraStream.play();
+
+                if (cameraCanvas) {
+                    cameraCanvas.style.display = 'none';
+                }
+
+                cameraStream.style.display = 'block';
+                cameraPlaceholder.style.display = 'none';
+                toggleCameraBtn.style.display = 'none';
+                capturePhotoBtn.style.display = 'none';
+                stopCameraBtn.style.display = 'inline-block';
+                if (drawingOverlay) {
+                    drawingOverlay.style.display = 'block';
+                }
+                if (searchByImageBtn) {
+                    searchByImageBtn.style.display = 'none';
+                }
+                if (previewWrapper) {
+                    previewWrapper.style.display = 'none';
+                }
+                if (previewImage) {
+                    previewImage.removeAttribute('src');
+                }
+
+                if (typeof window.syncLiveCameraOverlay === 'function') {
+                    window.setTimeout(function () {
+                        window.syncLiveCameraOverlay();
+                    }, 150);
+                }
+
+                startLiveCameraOcr();
+
+                if (cameraStatus) {
+                    cameraStatus.className = 'alert alert-success mt-3';
+                    cameraStatus.textContent = 'Camera active. Ecrivez sur la video et le texte sera detecte en direct.';
+                }
+            } catch (playError) {
+                if (cameraStatus) {
+                    cameraStatus.className = 'alert alert-danger mt-3';
+                    cameraStatus.textContent = 'Video play failed: ' + playError.message;
+                }
+                console.error('Camera play failed:', playError);
+            }
+        };
+    } catch (error) {
+        console.error('Camera start failed:', error);
+        const cameraStatus = document.getElementById('cameraStatus');
+        if (cameraStatus) {
+            cameraStatus.className = 'alert alert-danger mt-3';
+            cameraStatus.textContent = error.message || 'Unable to start camera';
+        }
+    }
+};
+
+window.stopCameraStream = function(event) {
+    if (event) {
+        event.preventDefault();
+    }
+
+    const cameraStream = document.getElementById('cameraStream');
+    const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+    const toggleCameraBtn = document.getElementById('toggleCamera');
+    const capturePhotoBtn = document.getElementById('capturePhoto');
+    const stopCameraBtn = document.getElementById('stopCamera');
+    const cameraStatus = document.getElementById('cameraStatus');
+    const drawingOverlay = document.getElementById('drawingOverlay');
+    const searchByImageBtn = document.getElementById('searchByImage');
+    const previewWrapper = document.getElementById('cameraCapturePreview');
+    const previewImage = document.getElementById('cameraCapturePreviewImage');
+
+    if (window.stream) {
+        window.stream.getTracks().forEach(track => track.stop());
+        window.stream = null;
+    }
+
+    if (cameraStream) {
+        cameraStream.pause();
+        cameraStream.srcObject = null;
+        cameraStream.style.display = 'none';
+    }
+
+    if (cameraPlaceholder) {
+        cameraPlaceholder.style.display = 'flex';
+    }
+
+    if (toggleCameraBtn) {
+        toggleCameraBtn.style.display = 'inline-block';
+    }
+
+    if (capturePhotoBtn) {
+        capturePhotoBtn.style.display = 'none';
+    }
+
+    if (stopCameraBtn) {
+        stopCameraBtn.style.display = 'none';
+    }
+
+    if (drawingOverlay) {
+        drawingOverlay.style.display = 'none';
+    }
+
+    if (searchByImageBtn) {
+        searchByImageBtn.style.display = 'none';
+    }
+
+    if (previewWrapper) {
+        previewWrapper.style.display = 'none';
+    }
+
+    if (previewImage) {
+        previewImage.removeAttribute('src');
+    }
+
+    if (typeof window.clearLiveCameraOverlay === 'function') {
+        window.clearLiveCameraOverlay();
+    }
+
+    stopLiveCameraOcr();
+
+    if (cameraStatus) {
+        cameraStatus.className = 'alert alert-info mt-3';
+        cameraStatus.textContent = 'Camera stopped.';
+    }
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    const toggleCameraBtn = document.getElementById('toggleCamera');
+    const stopCameraBtn = document.getElementById('stopCamera');
+    const capturePhotoBtn = document.getElementById('capturePhoto');
+    const searchByImageBtn = document.getElementById('searchByImage');
+
+    if (toggleCameraBtn) {
+        toggleCameraBtn.onclick = window.handleCameraStartClick;
+    }
+
+    if (stopCameraBtn) {
+        stopCameraBtn.onclick = window.stopCameraStream;
+    }
+
+    if (capturePhotoBtn && typeof window.captureImage === 'function') {
+        capturePhotoBtn.addEventListener('click', window.captureImage);
+    }
+
+    if (searchByImageBtn && typeof window.handleImageSearch === 'function') {
+        searchByImageBtn.addEventListener('click', window.handleImageSearch);
+    }
+
+    if ('{{ activeTab|default("drawing") }}' === 'camera' && toggleCameraBtn) {
+        setTimeout(() => {
+            if (!window.stream) {
+                window.startCamera();
+            }
+        }, 150);
+    }
+});
+</script>
+
+<script>
+(function () {
+    function initDirectCameraHandwritingCanvas() {
+        if (window.useLiveCameraOverlayOcr) {
+            return;
+        }
+
+        const canvas = document.getElementById('cameraHandwritingCanvas');
+        const clearButton = document.getElementById('clearCameraHandwriting');
+        const recognizeButton = document.getElementById('recognizeCameraHandwriting');
+        const statusElement = document.getElementById('cameraHandwritingStatus');
+        const textField = document.getElementById('cameraRecognizedText');
+
+        if (!canvas || canvas.dataset.directCanvasReady === 'true') {
+            return;
+        }
+
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) {
+            return;
+        }
+
+        canvas.dataset.directCanvasReady = 'true';
+
+        let isDrawing = false;
+        let lastPoint = null;
+        let recognitionTimer = null;
+
+        function setStatus(message, className) {
+            if (!statusElement) {
+                return;
+            }
+
+            statusElement.textContent = message;
+            statusElement.className = className;
+        }
+
+        function prepareCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const width = Math.max(1, Math.round(rect.width));
+            const height = Math.max(1, Math.round(rect.height));
+
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#000000';
+            ctx.fillStyle = '#000000';
+            ctx.lineWidth = 9;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+        }
+
+        function restoreBrush() {
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.strokeStyle = '#000000';
+            ctx.fillStyle = '#000000';
+            ctx.lineWidth = 9;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+        }
+
+        function getPoint(event) {
+            const rect = canvas.getBoundingClientRect();
+            const source = event.touches ? event.touches[0] : event;
+
+            return {
+                x: source.clientX - rect.left,
+                y: source.clientY - rect.top,
+            };
+        }
+
+        function drawDot(point) {
+            restoreBrush();
+            ctx.beginPath();
+            ctx.arc(point.x, point.y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function beginStroke(event) {
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+            event.stopImmediatePropagation();
+
+            restoreBrush();
+            isDrawing = true;
+            lastPoint = getPoint(event);
+            drawDot(lastPoint);
+            setStatus('Trace detecte. Continuez a dessiner...', 'alert alert-info small mt-2 mb-2');
+        }
+
+        function continueStroke(event) {
+            if (!isDrawing || !lastPoint) {
+                return;
+            }
+
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+            event.stopImmediatePropagation();
+
+            const point = getPoint(event);
+            restoreBrush();
+            ctx.beginPath();
+            ctx.moveTo(lastPoint.x, lastPoint.y);
+            ctx.lineTo(point.x, point.y);
+            ctx.stroke();
+            drawDot(point);
+            lastPoint = point;
+        }
+
+        function finishStroke(event) {
+            if (!isDrawing) {
+                return;
+            }
+
+            if (event && event.cancelable) {
+                event.preventDefault();
+            }
+            if (event) {
+                event.stopImmediatePropagation();
+            }
+
+            isDrawing = false;
+            lastPoint = null;
+            setStatus('Trace capturee. Conversion automatique en cours...', 'alert alert-info small mt-2 mb-2');
+
+            clearTimeout(recognitionTimer);
+            recognitionTimer = setTimeout(() => {
+                if (recognizeButton) {
+                    recognizeButton.click();
+                }
+            }, 700);
+        }
+
+        async function recognizeCanvas(event) {
+            if (event && event.cancelable) {
+                event.preventDefault();
+            }
+            if (event) {
+                event.stopImmediatePropagation();
+            }
+
+            setStatus('Conversion en texte en cours...', 'alert alert-info small mt-2 mb-2 processing');
+
+            try {
+                if (typeof window.Tesseract === 'undefined') {
+                    throw new Error('Tesseract.js not loaded');
+                }
+
+                const result = await window.Tesseract.recognize(canvas, 'eng');
+                const recognizedText = (result?.data?.text || '').replace(/\s+/g, ' ').trim();
+
+                if (textField) {
+                    textField.value = recognizedText;
+                    textField.classList.toggle('has-text', Boolean(recognizedText));
+                }
+
+                if (recognizedText) {
+                    setStatus('Texte detecte : ' + recognizedText, 'alert alert-success small mt-2 mb-2 success');
+                } else {
+                    setStatus('Aucun texte detecte. Essayez un trait plus epais.', 'alert alert-warning small mt-2 mb-2');
+                }
+            } catch (error) {
+                console.error('Direct camera OCR failed:', error);
+                setStatus('Erreur OCR: ' + (error.message || 'Impossible de convertir le texte'), 'alert alert-danger small mt-2 mb-2 error');
+            }
+        }
+
+        function clearCanvas(event) {
+            if (event && event.cancelable) {
+                event.preventDefault();
+            }
+            if (event) {
+                event.stopImmediatePropagation();
+            }
+
+            clearTimeout(recognitionTimer);
+            prepareCanvas();
+
+            if (textField) {
+                textField.value = '';
+                textField.classList.remove('has-text');
+                textField.style.boxShadow = 'none';
+            }
+
+            setStatus('Ecrivez ici avec votre doigt ou votre souris...', 'alert alert-info small mt-2 mb-2');
+        }
+
+        canvas.style.touchAction = 'none';
+        canvas.style.pointerEvents = 'auto';
+        canvas.style.backgroundColor = '#ffffff';
+        canvas.style.cursor = 'crosshair';
+
+        prepareCanvas();
+
+        canvas.addEventListener('pointerdown', beginStroke, { capture: true, passive: false });
+        canvas.addEventListener('pointermove', continueStroke, { capture: true, passive: false });
+        canvas.addEventListener('pointerup', finishStroke, { capture: true, passive: false });
+        canvas.addEventListener('pointerleave', finishStroke, { capture: true, passive: false });
+        canvas.addEventListener('pointercancel', finishStroke, { capture: true, passive: false });
+        document.addEventListener('pointerup', finishStroke, { capture: true, passive: false });
+
+        if (clearButton) {
+            clearButton.addEventListener('click', clearCanvas, { capture: true, passive: false });
+        }
+
+        if (recognizeButton) {
+            recognizeButton.addEventListener('click', recognizeCanvas, { capture: true, passive: false });
+        }
+
+        window.addEventListener('resize', () => {
+            clearTimeout(recognitionTimer);
+            prepareCanvas();
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDirectCameraHandwritingCanvas);
+    } else {
+        initDirectCameraHandwritingCanvas();
+    }
+
+    window.addEventListener('load', initDirectCameraHandwritingCanvas);
+    setTimeout(initDirectCameraHandwritingCanvas, 300);
+})();
+</script>
+
+<script>
+(function () {
+    const state = {
+        drawing: false,
+        lastPoint: null,
+        points: [],
+        recognitionTimer: null,
+    };
+
+    function getElements() {
+        return {
+            pad: document.getElementById('handwritingPad'),
+            dotLayer: document.getElementById('handwritingDotLayer'),
+            hiddenCanvas: document.getElementById('handwritingCanvas'),
+            statusElement: document.getElementById('handwritingStatus'),
+            textField: document.getElementById('handwritingRecognizedText'),
+            queryInput: document.getElementById('searchQuery'),
+        };
+    }
+
+    function setStatus(message, className = 'small text-muted mt-2') {
+        const { statusElement } = getElements();
+        if (!statusElement) {
+            return;
+        }
+
+        statusElement.textContent = message;
+        statusElement.className = className;
+    }
+
+    function getPointFromEvent(event, pad) {
+        const rect = pad.getBoundingClientRect();
+        const source = event.touches?.[0] || event.changedTouches?.[0] || event;
+        return {
+            x: source.clientX - rect.left,
+            y: source.clientY - rect.top,
+        };
+    }
+
+    function addDot(x, y, size = 8) {
+        const { dotLayer } = getElements();
+        if (!dotLayer) {
+            return;
+        }
+
+        const dot = document.createElement('div');
+        dot.style.position = 'absolute';
+        dot.style.left = `${x - size / 2}px`;
+        dot.style.top = `${y - size / 2}px`;
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.borderRadius = '999px';
+        dot.style.background = '#000';
+        dot.style.pointerEvents = 'none';
+        dotLayer.appendChild(dot);
+    }
+
+    function drawSegment(from, to) {
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const distance = Math.hypot(dx, dy);
+        const steps = Math.max(1, Math.ceil(distance / 2));
+
+        for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const x = from.x + dx * t;
+            const y = from.y + dy * t;
+            addDot(x, y, 8);
+            state.points.push({ x, y, size: 8 });
+        }
+    }
+
+    function syncHiddenCanvas() {
+        const { pad, hiddenCanvas } = getElements();
+        if (!pad || !hiddenCanvas) {
+            return null;
+        }
+
+        const rect = pad.getBoundingClientRect();
+        const width = Math.max(1, Math.round(rect.width));
+        const height = Math.max(1, Math.round(rect.height));
+
+        if (hiddenCanvas.width !== width || hiddenCanvas.height !== height) {
+            hiddenCanvas.width = width;
+            hiddenCanvas.height = height;
+        }
+
+        const ctx = hiddenCanvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) {
+            return null;
+        }
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = '#000';
+
+        state.points.forEach((point) => {
+            ctx.beginPath();
+            ctx.arc(point.x, point.y, point.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        return hiddenCanvas;
+    }
+
+    async function recognizeFilterPad() {
+        const { textField, queryInput } = getElements();
+        const hiddenCanvas = syncHiddenCanvas();
+        if (!hiddenCanvas) {
+            return;
+        }
+
+        setStatus('Conversion en texte en cours...', 'alert alert-info small mt-2 mb-2');
+
+        try {
+            if (typeof window.Tesseract === 'undefined') {
+                throw new Error('Tesseract.js not loaded');
+            }
+
+            const result = await window.Tesseract.recognize(hiddenCanvas, 'eng');
+            const recognizedText = (result?.data?.text || '').replace(/\s+/g, ' ').trim();
+
+            if (textField) {
+                textField.value = recognizedText;
+            }
+
+            if (queryInput) {
+                queryInput.value = recognizedText;
+            }
+
+            if (recognizedText) {
+                setStatus('Texte detecte : ' + recognizedText, 'alert alert-success small mt-2 mb-2');
+            } else {
+                setStatus('Aucun texte detecte. Essayez d ecrire plus gros et plus clairement.', 'alert alert-warning small mt-2 mb-2');
+            }
+        } catch (error) {
+            console.error('Inline filter OCR failed:', error);
+            setStatus('Erreur OCR: ' + (error.message || 'Impossible de convertir le texte'), 'alert alert-danger small mt-2 mb-2');
+        }
+    }
+
+    window.filterPadStart = function (event) {
+        const { pad } = getElements();
+        if (!pad) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        state.drawing = true;
+        state.lastPoint = getPointFromEvent(event, pad);
+        addDot(state.lastPoint.x, state.lastPoint.y, 8);
+        state.points.push({ x: state.lastPoint.x, y: state.lastPoint.y, size: 8 });
+        setStatus('Trace detectee. Continuez a ecrire...', 'alert alert-info small mt-2 mb-2');
+    };
+
+    window.filterPadMove = function (event) {
+        const { pad } = getElements();
+        if (!pad || !state.drawing || !state.lastPoint) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        const nextPoint = getPointFromEvent(event, pad);
+        drawSegment(state.lastPoint, nextPoint);
+        state.lastPoint = nextPoint;
+    };
+
+    window.filterPadEnd = function (event) {
+        if (!state.drawing) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        state.drawing = false;
+        state.lastPoint = null;
+        setStatus('Trace capturee. Conversion automatique en cours...', 'alert alert-info small mt-2 mb-2');
+
+        clearTimeout(state.recognitionTimer);
+        state.recognitionTimer = setTimeout(() => {
+            recognizeFilterPad();
+        }, 700);
+    };
+
+    function clearFilterPad(event) {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+
+        const { dotLayer, textField, queryInput } = getElements();
+        clearTimeout(state.recognitionTimer);
+        state.drawing = false;
+        state.lastPoint = null;
+        state.points = [];
+
+        if (dotLayer) {
+            dotLayer.innerHTML = '';
+        }
+
+        if (textField) {
+            textField.value = '';
+        }
+
+        if (queryInput) {
+            queryInput.value = '';
+        }
+
+        syncHiddenCanvas();
+        setStatus('Ecrivez ici avec votre doigt ou votre souris.', 'small text-muted mt-2');
+    }
+
+    function initInlineFilterPad() {
+        const clearButton = document.getElementById('clearHandwriting');
+        const recognizeButton = document.getElementById('recognizeHandwriting');
+        const pad = document.getElementById('handwritingPad');
+
+        if (!pad || pad.dataset.inlineFilterPadReady === 'true') {
+            return;
+        }
+
+        pad.dataset.inlineFilterPadReady = 'true';
+        syncHiddenCanvas();
+
+        if (clearButton) {
+            clearButton.addEventListener('click', clearFilterPad, { capture: true, passive: false });
+        }
+
+        if (recognizeButton) {
+            recognizeButton.addEventListener('click', (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                recognizeFilterPad();
+            }, { capture: true, passive: false });
+        }
+
+        window.addEventListener('pointerup', (event) => {
+            if (state.drawing) {
+                window.filterPadEnd(event);
+            }
+        }, { passive: false });
+
+        window.addEventListener('mouseup', (event) => {
+            if (state.drawing) {
+                window.filterPadEnd(event);
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchend', (event) => {
+            if (state.drawing) {
+                window.filterPadEnd(event);
+            }
+        }, { passive: false });
+
+        window.addEventListener('resize', () => {
+            const { dotLayer } = getElements();
+            if (dotLayer) {
+                dotLayer.innerHTML = '';
+            }
+            state.points = [];
+            syncHiddenCanvas();
+            setStatus('Ecrivez ici avec votre doigt ou votre souris.', 'small text-muted mt-2');
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initInlineFilterPad);
+    } else {
+        initInlineFilterPad();
+    }
+
+    window.addEventListener('load', initInlineFilterPad);
+    setTimeout(initInlineFilterPad, 300);
+})();
+</script>
+
+<script>
+(function () {
+    function initDirectFilterHandwritingCanvas() {
+        const pad = document.getElementById('handwritingPad');
+        const svg = document.getElementById('handwritingSvg');
+        const canvas = document.getElementById('handwritingCanvas');
+        const clearButton = document.getElementById('clearHandwriting');
+        const recognizeButton = document.getElementById('recognizeHandwriting');
+        const statusElement = document.getElementById('handwritingStatus');
+        const textField = document.getElementById('handwritingRecognizedText');
+        const queryInput = document.getElementById('searchQuery');
+
+        if (!pad || !svg || !canvas || pad.dataset.inlineFilterPadReady === 'true' || pad.dataset.directFilterCanvasReady === 'true') {
+            return;
+        }
+
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) {
+            return;
+        }
+
+        pad.dataset.directFilterCanvasReady = 'true';
+
+        let isDrawing = false;
+        let lastPoint = null;
+        let recognitionTimer = null;
+        let currentPath = null;
+        let currentPathData = '';
+
+        function setStatus(message, className) {
+            if (!statusElement) {
+                return;
+            }
+
+            statusElement.textContent = message;
+            statusElement.className = className;
+        }
+
+        function syncPadSize() {
+            const rect = pad.getBoundingClientRect();
+            const width = Math.max(1, Math.round(rect.width));
+            const height = Math.max(1, Math.round(rect.height));
+
+            if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        }
+
+        function getPoint(event) {
+            const rect = pad.getBoundingClientRect();
+            const source = event.touches ? event.touches[0] : event;
+
+            return {
+                x: source.clientX - rect.left,
+                y: source.clientY - rect.top,
+            };
+        }
+
+        function clearVisibleStrokes() {
+            while (svg.firstChild) {
+                svg.removeChild(svg.firstChild);
+            }
+        }
+
+        function drawStartingDot(point) {
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', point.x);
+            circle.setAttribute('cy', point.y);
+            circle.setAttribute('r', '4.5');
+            circle.setAttribute('fill', '#000000');
+            svg.appendChild(circle);
+        }
+
+        function rasterizeSvgToCanvas() {
+            return new Promise((resolve, reject) => {
+                syncPadSize();
+
+                const serializer = new XMLSerializer();
+                const svgMarkup = serializer.serializeToString(svg);
+                const image = new Image();
+
+                image.onload = () => {
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.globalAlpha = 1;
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                    resolve();
+                };
+
+                image.onerror = () => reject(new Error('Impossible de convertir le dessin en image'));
+                image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+            });
+        }
+
+        function beginStroke(event) {
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+            event.stopImmediatePropagation();
+
+            syncPadSize();
+            isDrawing = true;
+            lastPoint = getPoint(event);
+            currentPathData = `M ${lastPoint.x} ${lastPoint.y} L ${lastPoint.x + 0.01} ${lastPoint.y + 0.01}`;
+            currentPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            currentPath.setAttribute('d', currentPathData);
+            currentPath.setAttribute('fill', 'none');
+            currentPath.setAttribute('stroke', '#000000');
+            currentPath.setAttribute('stroke-width', '9');
+            currentPath.setAttribute('stroke-linecap', 'round');
+            currentPath.setAttribute('stroke-linejoin', 'round');
+            svg.appendChild(currentPath);
+            drawStartingDot(lastPoint);
+            setStatus('Trace detectee. Continuez a ecrire...', 'alert alert-info small mt-2 mb-2');
+        }
+
+        function continueStroke(event) {
+            if (!isDrawing || !lastPoint || !currentPath) {
+                return;
+            }
+
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+            event.stopImmediatePropagation();
+
+            const point = getPoint(event);
+            currentPathData += ` L ${point.x} ${point.y}`;
+            currentPath.setAttribute('d', currentPathData);
+            lastPoint = point;
+        }
+
+        function finishStroke(event) {
+            if (!isDrawing) {
+                return;
+            }
+
+            if (event && event.cancelable) {
+                event.preventDefault();
+            }
+            if (event) {
+                event.stopImmediatePropagation();
+            }
+
+            isDrawing = false;
+            lastPoint = null;
+            currentPath = null;
+            currentPathData = '';
+            setStatus('Trace capturee. Conversion automatique en cours...', 'alert alert-info small mt-2 mb-2');
+
+            clearTimeout(recognitionTimer);
+            recognitionTimer = setTimeout(() => {
+                if (recognizeButton) {
+                    recognizeButton.click();
+                }
+            }, 700);
+        }
+
+        async function recognizeCanvas(event) {
+            if (event && event.cancelable) {
+                event.preventDefault();
+            }
+            if (event) {
+                event.stopImmediatePropagation();
+            }
+
+            setStatus('Conversion en texte en cours...', 'alert alert-info small mt-2 mb-2');
+
+            try {
+                if (typeof window.Tesseract === 'undefined') {
+                    throw new Error('Tesseract.js not loaded');
+                }
+
+                await rasterizeSvgToCanvas();
+                const result = await window.Tesseract.recognize(canvas, 'eng');
+                const recognizedText = (result?.data?.text || '').replace(/\s+/g, ' ').trim();
+
+                if (textField) {
+                    textField.value = recognizedText;
+                }
+
+                if (queryInput) {
+                    queryInput.value = recognizedText;
+                }
+
+                if (recognizedText) {
+                    setStatus('Texte detecte : ' + recognizedText, 'alert alert-success small mt-2 mb-2');
+                } else {
+                    setStatus('Aucun texte detecte. Essayez d ecrire plus gros et plus clairement.', 'alert alert-warning small mt-2 mb-2');
+                }
+            } catch (error) {
+                console.error('Direct filter OCR failed:', error);
+                setStatus('Erreur OCR: ' + (error.message || 'Impossible de convertir le texte'), 'alert alert-danger small mt-2 mb-2');
+            }
+        }
+
+        function clearCanvas(event) {
+            if (event && event.cancelable) {
+                event.preventDefault();
+            }
+            if (event) {
+                event.stopImmediatePropagation();
+            }
+
+            clearTimeout(recognitionTimer);
+            clearVisibleStrokes();
+            syncPadSize();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (textField) {
+                textField.value = '';
+            }
+
+            if (queryInput) {
+                queryInput.value = '';
+            }
+
+            setStatus('Ecrivez ici avec votre doigt ou votre souris.', 'small text-muted mt-2');
+        }
+
+        pad.style.touchAction = 'none';
+        pad.style.pointerEvents = 'auto';
+        pad.style.backgroundColor = '#ffffff';
+        pad.style.cursor = 'crosshair';
+
+        syncPadSize();
+        clearVisibleStrokes();
+
+        pad.addEventListener('pointerdown', beginStroke, { capture: true, passive: false });
+        pad.addEventListener('pointermove', continueStroke, { capture: true, passive: false });
+        pad.addEventListener('pointerup', finishStroke, { capture: true, passive: false });
+        pad.addEventListener('pointerleave', finishStroke, { capture: true, passive: false });
+        pad.addEventListener('pointercancel', finishStroke, { capture: true, passive: false });
+        document.addEventListener('pointerup', finishStroke, { capture: true, passive: false });
+
+        if (clearButton) {
+            clearButton.addEventListener('click', clearCanvas, { capture: true, passive: false });
+        }
+
+        if (recognizeButton) {
+            recognizeButton.addEventListener('click', recognizeCanvas, { capture: true, passive: false });
+        }
+
+        window.addEventListener('resize', () => {
+            clearTimeout(recognitionTimer);
+            clearVisibleStrokes();
+            syncPadSize();
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDirectFilterHandwritingCanvas);
+    } else {
+        initDirectFilterHandwritingCanvas();
+    }
+
+    window.addEventListener('load', initDirectFilterHandwritingCanvas);
+    setTimeout(initDirectFilterHandwritingCanvas, 300);
+})();
+</script>
+
+<script>
+window.simpleLoadTesseract = window.simpleLoadTesseract || (function () {
+    var promise = null;
+    var urls = [
+        'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+        'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+    ];
+
+    function tryLoad(index, resolve, reject) {
+        if (typeof window.Tesseract !== 'undefined') {
+            resolve(window.Tesseract);
+            return;
+        }
+
+        if (index >= urls.length) {
+            reject(new Error('Tesseract.js failed to load'));
+            return;
+        }
+
+        var existing = document.querySelector('script[data-tesseract-src="' + urls[index] + '"]');
+        if (existing) {
+            setTimeout(function () {
+                if (typeof window.Tesseract !== 'undefined') {
+                    resolve(window.Tesseract);
+                } else {
+                    tryLoad(index + 1, resolve, reject);
+                }
+            }, 800);
+            return;
+        }
+
+        var script = document.createElement('script');
+        script.src = urls[index];
+        script.async = true;
+        script.setAttribute('data-tesseract-src', urls[index]);
+        script.onload = function () {
+            if (typeof window.Tesseract !== 'undefined') {
+                resolve(window.Tesseract);
+            } else {
+                tryLoad(index + 1, resolve, reject);
+            }
+        };
+        script.onerror = function () {
+            tryLoad(index + 1, resolve, reject);
+        };
+        document.head.appendChild(script);
+    }
+
+    return function () {
+        if (typeof window.Tesseract !== 'undefined') {
+            return Promise.resolve(window.Tesseract);
+        }
+
+        if (!promise) {
+            promise = new Promise(function (resolve, reject) {
+                tryLoad(0, resolve, reject);
+            });
+        }
+
+        return promise;
+    };
+})();
+</script>
+
+<script>
+window.simpleFilterState = window.simpleFilterState || {
+    drawing: false,
+    lastPoint: null,
+    points: [],
+    recognitionTimer: null
+};
+
+window.simpleFilterGetElements = function () {
+    return {
+        pad: document.getElementById('simpleHandwritingPad'),
+        layer: document.getElementById('simpleHandwritingLayer'),
+        canvas: document.getElementById('simpleHandwritingCanvas'),
+        status: document.getElementById('simpleHandwritingStatus'),
+        text: document.getElementById('simpleHandwritingRecognizedText'),
+        query: document.getElementById('searchQuery')
+    };
+};
+
+window.simpleFilterSetStatus = function (message, className) {
+    var elements = window.simpleFilterGetElements();
+    if (!elements.status) {
+        return;
+    }
+
+    elements.status.textContent = message;
+    elements.status.className = className || 'small text-muted mt-2';
+};
+
+window.simpleFilterPoint = function (event) {
+    var elements = window.simpleFilterGetElements();
+    if (!elements.pad) {
+        return { x: 0, y: 0 };
+    }
+
+    var rect = elements.pad.getBoundingClientRect();
+    var source = event;
+
+    if (event.touches && event.touches.length) {
+        source = event.touches[0];
+    } else if (event.changedTouches && event.changedTouches.length) {
+        source = event.changedTouches[0];
+    }
+
+    return {
+        x: source.clientX - rect.left,
+        y: source.clientY - rect.top
+    };
+};
+
+window.simpleFilterAddDot = function (x, y, size) {
+    var elements = window.simpleFilterGetElements();
+    if (!elements.layer) {
+        return;
+    }
+
+    var dot = document.createElement('div');
+    var realSize = size || 8;
+    dot.style.position = 'absolute';
+    dot.style.left = (x - realSize / 2) + 'px';
+    dot.style.top = (y - realSize / 2) + 'px';
+    dot.style.width = realSize + 'px';
+    dot.style.height = realSize + 'px';
+    dot.style.borderRadius = '999px';
+    dot.style.background = '#000000';
+    dot.style.pointerEvents = 'none';
+    elements.layer.appendChild(dot);
+    window.simpleFilterState.points.push({ x: x, y: y, size: realSize });
+};
+
+window.simpleFilterDrawBetween = function (from, to) {
+    var dx = to.x - from.x;
+    var dy = to.y - from.y;
+    var distance = Math.sqrt(dx * dx + dy * dy);
+    var steps = Math.max(1, Math.ceil(distance / 2));
+    var i;
+    var t;
+
+    for (i = 0; i <= steps; i++) {
+        t = i / steps;
+        window.simpleFilterAddDot(from.x + dx * t, from.y + dy * t, 8);
+    }
+};
+
+window.simpleFilterSyncCanvas = function () {
+    var elements = window.simpleFilterGetElements();
+    var rect;
+    var ctx;
+    var i;
+    var point;
+
+    if (!elements.pad || !elements.canvas) {
+        return null;
+    }
+
+    rect = elements.pad.getBoundingClientRect();
+    elements.canvas.width = Math.max(1, Math.round(rect.width));
+    elements.canvas.height = Math.max(1, Math.round(rect.height));
+    ctx = elements.canvas.getContext('2d', { willReadFrequently: true });
+
+    if (!ctx) {
+        return null;
+    }
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, elements.canvas.width, elements.canvas.height);
+    ctx.fillStyle = '#000000';
+
+    for (i = 0; i < window.simpleFilterState.points.length; i++) {
+        point = window.simpleFilterState.points[i];
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, point.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    return elements.canvas;
+};
+
+window.simpleFilterCreateOcrCanvas = function () {
+    var sourceCanvas = window.simpleFilterSyncCanvas();
+    var ocrCanvas;
+    var ocrContext;
+    var imageData;
+    var pixels;
+    var i;
+    var value;
+    var scale = 2.5;
+    var padding = 24;
+
+    if (!sourceCanvas) {
+        return null;
+    }
+
+    ocrCanvas = document.createElement('canvas');
+    ocrCanvas.width = Math.max(1, Math.round(sourceCanvas.width * scale) + padding * 2);
+    ocrCanvas.height = Math.max(1, Math.round(sourceCanvas.height * scale) + padding * 2);
+    ocrContext = ocrCanvas.getContext('2d', { willReadFrequently: true });
+
+    if (!ocrContext) {
+        return sourceCanvas;
+    }
+
+    ocrContext.fillStyle = '#ffffff';
+    ocrContext.fillRect(0, 0, ocrCanvas.width, ocrCanvas.height);
+    ocrContext.imageSmoothingEnabled = false;
+    ocrContext.drawImage(
+        sourceCanvas,
+        0,
+        0,
+        sourceCanvas.width,
+        sourceCanvas.height,
+        padding,
+        padding,
+        sourceCanvas.width * scale,
+        sourceCanvas.height * scale
+    );
+
+    imageData = ocrContext.getImageData(0, 0, ocrCanvas.width, ocrCanvas.height);
+    pixels = imageData.data;
+
+    for (i = 0; i < pixels.length; i += 4) {
+        value = pixels[i] < 210 ? 0 : 255;
+        pixels[i] = value;
+        pixels[i + 1] = value;
+        pixels[i + 2] = value;
+        pixels[i + 3] = 255;
+    }
+
+    ocrContext.putImageData(imageData, 0, 0);
+
+    return ocrCanvas;
+};
+
+window.simpleFilterStart = function (event) {
+    event.preventDefault();
+    window.simpleFilterState.drawing = true;
+    window.simpleFilterState.lastPoint = window.simpleFilterPoint(event);
+    window.simpleFilterAddDot(window.simpleFilterState.lastPoint.x, window.simpleFilterState.lastPoint.y, 8);
+    window.simpleFilterSetStatus('Trace detectee. Continuez a ecrire...', 'alert alert-info small mt-2 mb-2');
+};
+
+window.simpleFilterMove = function (event) {
+    var nextPoint;
+    if (!window.simpleFilterState.drawing || !window.simpleFilterState.lastPoint) {
+        return;
+    }
+
+    event.preventDefault();
+    nextPoint = window.simpleFilterPoint(event);
+    window.simpleFilterDrawBetween(window.simpleFilterState.lastPoint, nextPoint);
+    window.simpleFilterState.lastPoint = nextPoint;
+};
+
+window.simpleFilterEnd = function (event) {
+    if (!window.simpleFilterState.drawing) {
+        return;
+    }
+
+    if (event) {
+        event.preventDefault();
+    }
+
+    window.simpleFilterState.drawing = false;
+    window.simpleFilterState.lastPoint = null;
+    window.simpleFilterSetStatus('Trace capturee. Conversion automatique en cours...', 'alert alert-info small mt-2 mb-2');
+
+    clearTimeout(window.simpleFilterState.recognitionTimer);
+    window.simpleFilterState.recognitionTimer = setTimeout(function () {
+        window.simpleFilterRecognize();
+    }, 700);
+};
+
+window.simpleFilterClear = function (event) {
+    var elements = window.simpleFilterGetElements();
+
+    if (event) {
+        event.preventDefault();
+    }
+
+    clearTimeout(window.simpleFilterState.recognitionTimer);
+    window.simpleFilterState.drawing = false;
+    window.simpleFilterState.lastPoint = null;
+    window.simpleFilterState.points = [];
+
+    if (elements.layer) {
+        elements.layer.innerHTML = '';
+    }
+
+    if (elements.text) {
+        elements.text.value = '';
+    }
+
+    if (elements.query) {
+        elements.query.value = '';
+    }
+
+    window.simpleFilterSyncCanvas();
+    window.simpleFilterSetStatus('Ecrivez ici avec votre doigt ou votre souris.', 'small text-muted mt-2');
+};
+
+window.simpleFilterRecognize = async function (event) {
+    var elements = window.simpleFilterGetElements();
+    var canvas;
+    var ocrCanvas;
+    var result;
+    var recognizedText;
+
+    if (event) {
+        event.preventDefault();
+    }
+
+    canvas = window.simpleFilterSyncCanvas();
+    if (!canvas) {
+        return;
+    }
+
+    if (!window.simpleFilterState.points.length) {
+        window.simpleFilterSetStatus('Ecrivez quelque chose avant la conversion.', 'alert alert-warning small mt-2 mb-2');
+        return;
+    }
+
+    ocrCanvas = window.simpleFilterCreateOcrCanvas() || canvas;
+
+    window.simpleFilterSetStatus('Conversion en texte en cours...', 'alert alert-info small mt-2 mb-2');
+
+    try {
+        if (typeof window.simpleLoadTesseract === 'function') {
+            await window.simpleLoadTesseract();
+        }
+
+        if (typeof window.Tesseract === 'undefined') {
+            throw new Error('Tesseract.js not loaded');
+        }
+
+        result = await window.Tesseract.recognize(ocrCanvas, 'eng', { workerPath: '{{ asset('vendor/tesseract/worker.min.js') }}' });
+        recognizedText = ((result && result.data && result.data.text) ? result.data.text : '').replace(/\s+/g, ' ').trim();
+
+        if (elements.text) {
+            elements.text.value = recognizedText;
+        }
+
+        if (elements.query) {
+            elements.query.value = recognizedText;
+        }
+
+        if (recognizedText) {
+            window.simpleFilterSetStatus('Texte detecte : ' + recognizedText, 'alert alert-success small mt-2 mb-2');
+        } else {
+            window.simpleFilterSetStatus('Aucun texte detecte. Essayez d ecrire plus gros et plus clairement.', 'alert alert-warning small mt-2 mb-2');
+        }
+    } catch (error) {
+        console.error('Simple filter OCR failed:', error);
+        window.simpleFilterSetStatus('Erreur OCR: ' + (error.message || 'Impossible de convertir le texte'), 'alert alert-danger small mt-2 mb-2');
+    }
+};
+
+window.addEventListener('mouseup', function (event) {
+    window.simpleFilterEnd(event);
+}, { passive: false });
+
+window.addEventListener('touchend', function (event) {
+    window.simpleFilterEnd(event);
+}, { passive: false });
+
+window.addEventListener('load', function () {
+    window.simpleFilterSyncCanvas();
+});
+</script>
+
+<script>
+(function () {
+    function fallbackShowNotification(message, type) {
+        var toast = document.getElementById('notificationToast');
+        var title = document.getElementById('toastTitle');
+        var body = document.getElementById('toastMessage');
+
+        if (!toast || !title || !body || typeof bootstrap === 'undefined' || !bootstrap.Toast) {
+            return;
+        }
+
+        title.textContent = (type || 'info').toUpperCase();
+        body.textContent = message;
+        new bootstrap.Toast(toast).show();
+    }
+
+    function fallbackDisplayResults(results) {
+        var safeResults = Array.isArray(results) ? results : [];
+        var resultsList = document.getElementById('resultsList');
+        var resultCount = document.getElementById('resultCount');
+        var noResults = document.getElementById('noResults');
+        var searchResults = document.getElementById('searchResults');
+
+        if (!resultsList || !resultCount || !noResults || !searchResults) {
+            return;
+        }
+
+        resultsList.innerHTML = '';
+
+        if (!safeResults.length) {
+            noResults.style.display = 'block';
+            resultCount.textContent = '0';
+        } else {
+            noResults.style.display = 'none';
+            resultCount.textContent = String(safeResults.length);
+
+            safeResults.forEach(function (voyage) {
+                var col = document.createElement('div');
+                col.className = 'col-md-6 col-lg-4 mb-4';
+                col.innerHTML =
+                    '<div class="card result-card h-100">' +
+                        (voyage.image ? '<img src="' + voyage.image + '" class="card-img-top" alt="' + (voyage.type || 'Voyage') + '">' : '') +
+                        '<div class="card-body">' +
+                            '<h5 class="card-title">' + (voyage.type || 'Voyage') + '</h5>' +
+                            '<p class="card-text"><small class="text-muted"><i class="fas fa-calendar"></i> ' + (voyage.dateDepart || '') + ' a ' + (voyage.dateRetour || '') + '</small></p>' +
+                            '<p class="card-text"><strong class="text-primary">' + (voyage.prix || 0) + ' TND</strong></p>' +
+                            '<p class="card-text"><small>' + (voyage.placesDisponibles || 0) + ' places disponibles</small></p>' +
+                            '<a href="/voyage/' + voyage.id + '" class="btn btn-primary btn-sm w-100 mt-2"><i class="fas fa-eye"></i> Voir Plus</a>' +
+                        '</div>' +
+                    '</div>';
+                resultsList.appendChild(col);
+            });
+        }
+
+        searchResults.style.display = 'block';
+        searchResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function collectFilterValues() {
+        var queryInput = document.getElementById('searchQuery');
+        var recognizedTextInput = document.getElementById('simpleHandwritingRecognizedText');
+        var destinationSelect = document.getElementById('destinationSelect');
+        var activitySelect = document.getElementById('activitySelect');
+        var minPrice = document.getElementById('minPrice');
+        var maxPrice = document.getElementById('maxPrice');
+        var startDate = document.getElementById('startDate');
+        var endDate = document.getElementById('endDate');
+
+        return {
+            query: (((queryInput && queryInput.value) || '').trim()) || (((recognizedTextInput && recognizedTextInput.value) || '').trim()),
+            destinationIds: Array.from((destinationSelect && destinationSelect.selectedOptions) || []).map(function (option) { return option.value; }),
+            activityIds: Array.from((activitySelect && activitySelect.selectedOptions) || []).map(function (option) { return option.value; }),
+            minPrice: parseInt((minPrice && minPrice.value) || '', 10) || 0,
+            maxPrice: parseInt((maxPrice && maxPrice.value) || '', 10) || 10000,
+            startDate: (startDate && startDate.value) || null,
+            endDate: (endDate && endDate.value) || null
+        };
+    }
+
+    async function fallbackFilterSearch(event) {
+        if (event && event.preventDefault) {
+            event.preventDefault();
+        }
+
+        try {
+            var filters = collectFilterValues();
+            var loadingIndicator = document.getElementById('loadingIndicator');
+
+            if (loadingIndicator) {
+                loadingIndicator.style.display = 'block';
+            }
+
+            if (typeof window.performCombinedSearch === 'function') {
+                return window.performCombinedSearch(filters);
+            }
+
+            var response = await fetch('{{ path("api_voyage_combined_search") }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(filters)
+            });
+
+            if (!response.ok) {
+                throw new Error('Search failed');
+            }
+
+            var data = await response.json();
+            (window.displayResults || fallbackDisplayResults)(data.results || []);
+        } catch (error) {
+            (window.showNotification || fallbackShowNotification)('Erreur: ' + (error.message || 'Search failed'), 'danger');
+        } finally {
+            var loadingIndicator = document.getElementById('loadingIndicator');
+            if (loadingIndicator) {
+                loadingIndicator.style.display = 'none';
+            }
+        }
+    }
+
+    window.showNotification = window.showNotification || fallbackShowNotification;
+    window.displayResults = window.displayResults || fallbackDisplayResults;
+    window.handleFilterSearch = fallbackFilterSearch;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var filterSearchSubmitBtn = document.getElementById('filterSearchSubmitBtn');
+        var searchFromRecognizedTextBtn = document.getElementById('searchFromRecognizedText');
+
+        if (filterSearchSubmitBtn) {
+            filterSearchSubmitBtn.onclick = window.handleFilterSearch;
+        }
+
+        if (searchFromRecognizedTextBtn) {
+            searchFromRecognizedTextBtn.onclick = function (event) {
+                if (event && event.preventDefault) {
+                    event.preventDefault();
+                }
+
+                var textField = document.getElementById('simpleHandwritingRecognizedText');
+                var queryInput = document.getElementById('searchQuery');
+                var text = ((textField && textField.value) || '').trim();
+
+                if (!text) {
+                    return window.showNotification('Convertissez d abord votre ecriture en texte.', 'warning');
+                }
+
+                if (queryInput) {
+                    queryInput.value = text;
+                }
+
+                return window.handleFilterSearch(event);
+            };
+        }
+    });
+})();
+</script>
+
+<script>
+window.useLiveCameraOverlayOcr = true;
+
+(function () {
+    function initLiveCameraOverlayOcr() {
+        const overlay = document.getElementById('drawingOverlay');
+        const video = document.getElementById('cameraStream');
+        const clearButton = document.getElementById('clearCameraHandwriting');
+        const recognizeButton = document.getElementById('recognizeCameraHandwriting');
+        const statusElement = document.getElementById('cameraHandwritingStatus');
+        const textField = document.getElementById('cameraRecognizedText');
+
+        if (!overlay || overlay.dataset.liveOcrReady === 'true') {
+            return;
+        }
+
+        const ctx = overlay.getContext('2d', { willReadFrequently: true });
+        if (!ctx) {
+            return;
+        }
+
+        overlay.dataset.liveOcrReady = 'true';
+
+        let drawing = false;
+        let lastPoint = null;
+        let recognitionTimer = null;
+        let recognizeInFlight = false;
+
+        function setStatus(message, className) {
+            if (!statusElement) {
+                return;
+            }
+
+            statusElement.textContent = message;
+            statusElement.className = className;
+        }
+
+        function syncOverlaySize() {
+            if (!video || video.style.display === 'none') {
+                return;
+            }
+
+            const rect = video.getBoundingClientRect();
+            const width = Math.max(1, Math.round(rect.width));
+            const height = Math.max(1, Math.round(rect.height));
+
+            if (overlay.width !== width || overlay.height !== height) {
+                overlay.width = width;
+                overlay.height = height;
+            }
+
+            overlay.style.width = width + 'px';
+            overlay.style.height = height + 'px';
+            overlay.style.display = 'block';
+
+            if (!overlay.dataset.initialized) {
+                clearOverlay();
+                overlay.dataset.initialized = 'true';
+            }
+        }
+
+        function clearOverlay() {
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, overlay.width, overlay.height);
+            ctx.strokeStyle = '#ffeb3b';
+            ctx.fillStyle = '#ffeb3b';
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            overlay.dataset.hasInk = 'false';
+        }
+
+        function getPoint(event) {
+            const rect = overlay.getBoundingClientRect();
+            const source = event.touches ? event.touches[0] : event;
+
+            return {
+                x: source.clientX - rect.left,
+                y: source.clientY - rect.top,
+            };
+        }
+
+        function drawDot(point) {
+            ctx.beginPath();
+            ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+            ctx.fill();
+            overlay.dataset.hasInk = 'true';
+        }
+
+        function beginStroke(event) {
+            if (overlay.style.display === 'none') {
+                return;
+            }
+
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+
+            drawing = true;
+            lastPoint = getPoint(event);
+            drawDot(lastPoint);
+            setStatus('Trace detectee sur la camera. Continuez...', 'alert alert-info small mt-2 mb-2');
+        }
+
+        function continueStroke(event) {
+            if (!drawing || !lastPoint) {
+                return;
+            }
+
+            if (event.cancelable) {
+                event.preventDefault();
+            }
+
+            const point = getPoint(event);
+            ctx.beginPath();
+            ctx.moveTo(lastPoint.x, lastPoint.y);
+            ctx.lineTo(point.x, point.y);
+            ctx.stroke();
+            drawDot(point);
+            lastPoint = point;
+
+            clearTimeout(recognitionTimer);
+            recognitionTimer = setTimeout(function () {
+                recognizeOverlay();
+            }, 250);
+        }
+
+        function finishStroke(event) {
+            if (!drawing) {
+                return;
+            }
+
+            if (event && event.cancelable) {
+                event.preventDefault();
+            }
+
+            drawing = false;
+            lastPoint = null;
+            setStatus('Trace capturee sur la video. OCR en cours...', 'alert alert-info small mt-2 mb-2');
+
+            clearTimeout(recognitionTimer);
+            recognitionTimer = setTimeout(function () {
+                recognizeOverlay();
+            }, 500);
+        }
+
+        function buildOcrCanvas() {
+            const ocrCanvas = document.createElement('canvas');
+            ocrCanvas.width = overlay.width;
+            ocrCanvas.height = overlay.height;
+            const ocrCtx = ocrCanvas.getContext('2d', { willReadFrequently: true });
+
+            ocrCtx.fillStyle = '#ffffff';
+            ocrCtx.fillRect(0, 0, ocrCanvas.width, ocrCanvas.height);
+            ocrCtx.drawImage(overlay, 0, 0);
+
+            const imageData = ocrCtx.getImageData(0, 0, ocrCanvas.width, ocrCanvas.height);
+            const pixels = imageData.data;
+
+            for (let i = 0; i < pixels.length; i += 4) {
+                const hasInk = pixels[i + 3] > 0 && (pixels[i] > 0 || pixels[i + 1] > 0 || pixels[i + 2] > 0);
+                const value = hasInk ? 0 : 255;
+                pixels[i] = value;
+                pixels[i + 1] = value;
+                pixels[i + 2] = value;
+                pixels[i + 3] = 255;
+            }
+
+            ocrCtx.putImageData(imageData, 0, 0);
+            return ocrCanvas;
+        }
+
+        async function recognizeOverlay() {
+            if (recognizeInFlight) {
+                return;
+            }
+
+            if (overlay.dataset.hasInk !== 'true') {
+                setStatus('Dessinez directement sur la camera avec votre doigt ou votre souris.', 'alert alert-info small mt-2 mb-2');
+                return;
+            }
+
+            const ocrCanvas = buildOcrCanvas();
+            recognizeInFlight = true;
+
+            try {
+                let recognizedText = '';
+
+                try {
+                    recognizedText = await performCameraOcr(ocrCanvas.toDataURL());
+                } catch (pythonError) {
+                    if (typeof window.Tesseract === 'undefined') {
+                        throw pythonError;
+                    }
+
+                    const result = await window.Tesseract.recognize(ocrCanvas, 'eng');
+                    recognizedText = (result?.data?.text || '').replace(/\s+/g, ' ').trim();
+                }
+
+                if (textField) {
+                    textField.value = recognizedText;
+                    textField.classList.toggle('has-text', Boolean(recognizedText));
+                }
+
+                if (recognizedText) {
+                    setStatus('Texte detecte : ' + recognizedText, 'alert alert-success small mt-2 mb-2 success');
+                } else {
+                    setStatus('Aucun texte detecte. Essayez d ecrire plus gros.', 'alert alert-warning small mt-2 mb-2');
+                }
+            } catch (error) {
+                console.error('Live camera overlay OCR failed:', error);
+                setStatus('Erreur OCR: ' + (error.message || 'Impossible de convertir le texte'), 'alert alert-danger small mt-2 mb-2 error');
+            } finally {
+                recognizeInFlight = false;
+            }
+        }
+
+        overlay.addEventListener('pointerdown', beginStroke, { passive: false });
+        overlay.addEventListener('pointermove', continueStroke, { passive: false });
+        overlay.addEventListener('pointerup', finishStroke, { passive: false });
+        overlay.addEventListener('pointerleave', finishStroke, { passive: false });
+        overlay.addEventListener('pointercancel', finishStroke, { passive: false });
+
+        if (clearButton) {
+            clearButton.addEventListener('click', function (event) {
+                if (event.cancelable) {
+                    event.preventDefault();
+                }
+
+                clearTimeout(recognitionTimer);
+                clearOverlay();
+                if (textField) {
+                    textField.value = '';
+                    textField.classList.remove('has-text');
+                }
+                setStatus('Dessinez directement sur la camera avec votre doigt ou votre souris.', 'alert alert-info small mt-2 mb-2');
+            });
+        }
+
+        if (recognizeButton) {
+            recognizeButton.addEventListener('click', function (event) {
+                if (event.cancelable) {
+                    event.preventDefault();
+                }
+                recognizeOverlay();
+            });
+        }
+
+        window.addEventListener('resize', syncOverlaySize);
+        document.addEventListener('DOMContentLoaded', syncOverlaySize);
+        setTimeout(syncOverlaySize, 200);
+
+        window.syncLiveCameraOverlay = function () {
+            syncOverlaySize();
+            clearOverlay();
+            setStatus('Dessinez directement sur la camera avec votre doigt ou votre souris.', 'alert alert-info small mt-2 mb-2');
+        };
+
+        window.clearLiveCameraOverlay = function () {
+            clearOverlay();
+        };
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initLiveCameraOverlayOcr);
+    } else {
+        initLiveCameraOverlayOcr();
+    }
+})();
+</script>
+
+<script>
+(function () {
+    window.__geminiSelectedImageData = window.__geminiSelectedImageData || null;
+
+    function setStatus(message, className) {
+        var status = document.getElementById('geminiStatus');
+        if (!status) {
+            return;
+        }
+
+        status.textContent = message;
+        status.className = className;
+    }
+
+    function renderBadgeList(elementId, items) {
+        var container = document.getElementById(elementId);
+        var safeItems = Array.isArray(items) ? items.filter(Boolean) : [];
+
+        if (!container) {
+            return;
+        }
+
+        if (!safeItems.length) {
+            container.innerHTML = '<span class="text-muted small">Aucune donnee</span>';
+            return;
+        }
+
+        container.innerHTML = safeItems.map(function (item) {
+            return '<span class="badge bg-secondary me-2 mb-2">' + item + '</span>';
+        }).join('');
+    }
+
+    function displayAnalysis(analysis) {
+        var card = document.getElementById('geminiAnalysisCard');
+        var summary = document.getElementById('geminiSummary');
+
+        if (!card || !summary) {
+            return;
+        }
+
+        summary.textContent = (analysis && analysis.summary) ? analysis.summary : 'Aucun resume disponible.';
+
+        renderBadgeList('geminiIdentifiedPlace', [
+            analysis.identifiedPlace || null,
+            analysis.placeType ? ('Type: ' + analysis.placeType) : null
+        ]);
+        renderBadgeList('geminiLocationDetails', [
+            analysis.country || null,
+            analysis.region || null,
+            analysis.city || null
+        ]);
+        renderBadgeList('geminiLandmark', [
+            analysis.landmark || null
+        ]);
+        renderBadgeList('geminiSearchTerms', [
+            analysis.confidence ? ('Confiance: ' + analysis.confidence) : null
+        ].concat(Array.isArray(analysis.searchTerms) ? analysis.searchTerms : []));
+
+        card.style.display = 'block';
+    }
+
+    function displayResults(results) {
+        if (typeof window.displayResults === 'function') {
+            window.displayResults(results);
+            return;
+        }
+
+        var resultsList = document.getElementById('resultsList');
+        var resultCount = document.getElementById('resultCount');
+        var noResults = document.getElementById('noResults');
+        var searchResults = document.getElementById('searchResults');
+        var safeResults = Array.isArray(results) ? results : [];
+
+        if (!resultsList || !resultCount || !noResults || !searchResults) {
+            return;
+        }
+
+        resultsList.innerHTML = '';
+
+        if (!safeResults.length) {
+            noResults.style.display = 'block';
+            resultCount.textContent = '0';
+        } else {
+            noResults.style.display = 'none';
+            resultCount.textContent = String(safeResults.length);
+
+            safeResults.forEach(function (voyage) {
+                var col = document.createElement('div');
+                col.className = 'col-md-6 col-lg-4 mb-4';
+                col.innerHTML =
+                    '<div class="card result-card h-100">' +
+                        (voyage.image ? '<img src="' + voyage.image + '" class="card-img-top" alt="' + (voyage.type || 'Voyage') + '">' : '') +
+                        '<div class="card-body">' +
+                            '<h5 class="card-title">' + (voyage.type || 'Voyage') + '</h5>' +
+                            '<p class="card-text"><small class="text-muted"><i class="fas fa-calendar"></i> ' + (voyage.dateDepart || '') + ' a ' + (voyage.dateRetour || '') + '</small></p>' +
+                            '<p class="card-text"><strong class="text-primary">' + (voyage.prix || 0) + ' TND</strong></p>' +
+                            '<a href="/voyage/' + voyage.id + '" class="btn btn-primary btn-sm w-100 mt-2"><i class="fas fa-eye"></i> Voir Plus</a>' +
+                        '</div>' +
+                    '</div>';
+                resultsList.appendChild(col);
+            });
+        }
+
+        searchResults.style.display = 'block';
+        searchResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    window.handleGeminiImageSelect = function handleGeminiImageSelect(event) {
+        var input = event && event.target ? event.target : document.getElementById('geminiImageInput');
+        var file = input && input.files ? input.files[0] : null;
+        var preview = document.getElementById('geminiImagePreview');
+        var previewWrapper = document.getElementById('geminiImagePreviewWrapper');
+
+        if (!file) {
+            window.__geminiSelectedImageData = null;
+            if (previewWrapper) {
+                previewWrapper.style.display = 'none';
+            }
+            setStatus('Choisissez une image a analyser.', 'alert alert-info mt-3 mb-0');
+            return;
+        }
+
+        var reader = new FileReader();
+        reader.onload = function (loadEvent) {
+            window.__geminiSelectedImageData = typeof loadEvent.target.result === 'string' ? loadEvent.target.result : null;
+
+            if (preview && window.__geminiSelectedImageData) {
+                preview.src = window.__geminiSelectedImageData;
+            }
+
+            if (previewWrapper) {
+                previewWrapper.style.display = window.__geminiSelectedImageData ? 'block' : 'none';
+            }
+
+            setStatus('Image chargee. Cliquez sur "Analyser avec Gemini".', 'alert alert-success mt-3 mb-0');
+        };
+        reader.readAsDataURL(file);
+    };
+
+    window.clearGeminiImageSelection = function clearGeminiImageSelection(event) {
+        if (event && event.preventDefault) {
+            event.preventDefault();
+        }
+
+        var input = document.getElementById('geminiImageInput');
+        var preview = document.getElementById('geminiImagePreview');
+        var previewWrapper = document.getElementById('geminiImagePreviewWrapper');
+        var card = document.getElementById('geminiAnalysisCard');
+
+        window.__geminiSelectedImageData = null;
+
+        if (input) {
+            input.value = '';
+        }
+        if (preview) {
+            preview.src = '';
+        }
+        if (previewWrapper) {
+            previewWrapper.style.display = 'none';
+        }
+        if (card) {
+            card.style.display = 'none';
+        }
+
+        setStatus('Importez une image pour lancer l analyse IA.', 'alert alert-info mt-3 mb-0');
+    };
+
+    window.handleGeminiImageSearch = async function handleGeminiImageSearch(event) {
+        var promptField;
+        var loadingIndicator;
+        var response;
+        var data;
+
+        if (event && event.preventDefault) {
+            event.preventDefault();
+        }
+
+        if (!window.__geminiSelectedImageData) {
+            setStatus('Choisissez une image avant de lancer Gemini.', 'alert alert-warning mt-3 mb-0');
+            return;
+        }
+
+        promptField = document.getElementById('geminiPrompt');
+        loadingIndicator = document.getElementById('loadingIndicator');
+
+        try {
+            if (loadingIndicator) {
+                loadingIndicator.style.display = 'block';
+            }
+
+            setStatus('Analyse Gemini en cours...', 'alert alert-info mt-3 mb-0');
+
+            response = await fetch('{{ path("api_voyage_gemini_image_search") }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    imageData: window.__geminiSelectedImageData,
+                    prompt: promptField ? promptField.value.trim() : ''
+                })
+            });
+
+            data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Gemini image analysis failed');
+            }
+
+            displayAnalysis(data.analysis || {});
+            displayResults(data.results || []);
+            setStatus('Lieu analyse avec succes. ' + (data.count || 0) + ' voyage(s) trouve(s).', 'alert alert-success mt-3 mb-0');
+        } catch (error) {
+            console.error('Gemini image analysis failed:', error);
+            setStatus('Erreur Gemini: ' + (error.message || 'Analyse impossible'), 'alert alert-danger mt-3 mb-0');
+        } finally {
+            if (loadingIndicator) {
+                loadingIndicator.style.display = 'none';
+            }
+        }
+    };
+
+    function escapeChatHtml(value) {
+        return String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function appendChatMessage(role, message, voyages) {
+        var messages = document.getElementById('voyageAssistantMessages');
+        var wrapper;
+        var bubble;
+
+        if (!messages) {
+            return;
+        }
+
+        wrapper = document.createElement('div');
+        wrapper.className = 'chat-message ' + role;
+
+        bubble = document.createElement('div');
+        bubble.className = 'chat-bubble';
+        bubble.innerHTML = escapeChatHtml(message);
+
+        if (Array.isArray(voyages) && voyages.length > 0) {
+            bubble.innerHTML += voyages.map(function (voyage) {
+                var destinations = Array.isArray(voyage.destinations) ? voyage.destinations.join(', ') : '';
+                return '' +
+                    '<div class="card border-0 shadow-sm mt-3">' +
+                        '<div class="card-body p-3">' +
+                            '<div class="font-weight-bold mb-1">' + escapeChatHtml(voyage.type || 'Voyage') + '</div>' +
+                            '<div class="small text-muted mb-2">' + escapeChatHtml(destinations) + '</div>' +
+                            '<div class="small mb-2">Du ' + escapeChatHtml(voyage.dateDepart || '') + ' au ' + escapeChatHtml(voyage.dateRetour || '') + '</div>' +
+                            '<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">' +
+                                '<span class="font-weight-bold text-primary">' + escapeChatHtml(voyage.prix || 0) + ' TND</span>' +
+                                '<a href="/voyage/' + encodeURIComponent(voyage.id) + '" class="btn btn-sm btn-outline-primary">Voir plus</a>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+            }).join('');
+        }
+
+        wrapper.appendChild(bubble);
+        messages.appendChild(wrapper);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function sendVoyageAssistantMessage(question) {
+        var input = document.getElementById('voyageAssistantInput');
+        var status = document.getElementById('voyageAssistantStatus');
+        var loadingIndicator = document.getElementById('loadingIndicator');
+        var response;
+        var data;
+
+        if (!question) {
+            return;
+        }
+
+        appendChatMessage('user', question);
+
+        if (input) {
+            input.value = '';
+        }
+
+        if (status) {
+            status.textContent = 'Assistant voyage en train de chercher...';
+        }
+
+        if (loadingIndicator) {
+            loadingIndicator.style.display = 'block';
+        }
+
+        try {
+            response = await fetch('{{ path("api_voyage_chat_assistant") }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: question })
+            });
+
+            data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Chat assistant error');
+            }
+
+            appendChatMessage('assistant', data.answer || 'Aucune reponse disponible.', data.results || []);
+
+            if (status) {
+                status.textContent = data.isVoyageQuestion
+                    ? 'Reponse voyage affichee.'
+                    : 'Question refusee car hors domaine voyage.';
+            }
+
+            if (Array.isArray(data.results) && data.results.length > 0) {
+                displayResults(data.results);
+            }
+        } catch (error) {
+            console.error('Voyage assistant failed:', error);
+            appendChatMessage('assistant', 'Erreur lors de la reponse. Reessayez avec une question sur les voyages.');
+            if (status) {
+                status.textContent = 'Erreur de reponse assistant.';
+            }
+        } finally {
+            if (loadingIndicator) {
+                loadingIndicator.style.display = 'none';
+            }
+        }
+    }
+
+    document.querySelectorAll('.chat-suggestion').forEach(function (button) {
+        button.addEventListener('click', function () {
+            sendVoyageAssistantMessage(button.getAttribute('data-question') || '');
+        });
+    });
+
+    var voyageAssistantSend = document.getElementById('voyageAssistantSend');
+    var voyageAssistantInput = document.getElementById('voyageAssistantInput');
+
+    if (voyageAssistantSend) {
+        voyageAssistantSend.addEventListener('click', function () {
+            sendVoyageAssistantMessage(voyageAssistantInput ? voyageAssistantInput.value.trim() : '');
+        });
+    }
+
+    if (voyageAssistantInput) {
+        voyageAssistantInput.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                sendVoyageAssistantMessage(voyageAssistantInput.value.trim());
+            }
+        });
+    }
+})();
+</script>
+
+{% endblock %}

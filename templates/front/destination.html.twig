@@ -1,0 +1,86 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Destinations - Vacation Travel Agency{% endblock %}
+
+{% block content %}
+<section class="hero-wrap hero-wrap-2 js-fullheight" style="background-image: url('{{ asset('images/bg_1.jpg') }}');" data-stellar-background-ratio="0.5">
+  <div class="overlay"></div>
+  <div class="container">
+    <div class="row no-gutters slider-text js-fullheight align-items-end justify-content-center">
+      <div class="col-md-9 ftco-animate pb-5 text-center">
+        <h1 class="mb-3 bread">Our Destinations</h1>
+        <p class="breadcrumbs"><span class="mr-2"><a href="{{ path('app_home') }}">Home <i class="ion-ios-arrow-forward"></i></a></span> <span>Destinations <i class="ion-ios-arrow-forward"></i></span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ftco-section bg-light">
+  <div class="container">
+    <div class="row justify-content-center mb-5 pb-5">
+      <div class="col-md-7 heading-section text-center ftco-animate">
+        <span class="subheading">Explore</span>
+        <h2 class="mb-4">Popular Destinations</h2>
+      </div>
+    </div>
+    
+    <!-- Debug Info -->
+    {% if app.debug %}
+      <div class="alert alert-secondary mb-3">
+        <small>
+          destinations defined: {{ destinations is defined ? 'YES' : 'NO' }}<br>
+          destinations count: {{ destinations is defined ? destinations|length : 'N/A' }}
+        </small>
+      </div>
+    {% endif %}
+    
+    {% if destinations is defined and destinations|length > 0 %}
+      <div class="row">
+        {% for destination in destinations %}
+          <div class="col-md-6 col-lg-4 ftco-animate">
+            <div class="destination">
+              <div class="img img-2 d-flex justify-content-center align-items-center" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 250px;">
+                <div class="text-center text-white">
+                  <h5 class="mb-2"><i class="fas fa-plane"></i></h5>
+                  <h4>{{ destination.paysDepart }}</h4>
+                  <p class="mb-2"><i class="fas fa-arrow-right"></i></p>
+                  <h4>{{ destination.paysArrivee }}</h4>
+                </div>
+              </div>
+              <div class="text p-3">
+                <h3>{{ destination.paysDepart }} → {{ destination.paysArrivee }}</h3>
+                {% if destination.description %}
+                  <p>{{ destination.description }}</p>
+                {% else %}
+                  <p class="text-muted">Découvrez cette magnifique destination avec nos voyages organisés.</p>
+                {% endif %}
+                
+                <div class="mt-3">
+                  {% if destination.voyages is defined and destination.voyages|length > 0 %}
+                    <small class="text-muted d-block mb-2">
+                      <i class="fas fa-map-pin"></i> {{ destination.voyages|length }} voyage(s) disponible(s)
+                    </small>
+                    <div class="voyages-links">
+                      {% for voyage in destination.voyages %}
+                        <a href="{{ path('app_voyage_show', {'voyageId': voyage.idVoyage}) }}" class="btn btn-sm btn-outline-primary mb-1">
+                          <i class="fas fa-calendar-alt"></i> {{ voyage.typeVoyage }}
+                        </a>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    <small class="text-muted"><i class="fas fa-info-circle"></i> Aucun voyage disponible pour cette destination</small>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+    <div class="alert alert-info text-center">
+      <p><i class="fas fa-info-circle"></i> Aucune destination disponible pour le moment.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

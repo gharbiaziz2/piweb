@@ -1,0 +1,90 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Create Forum - Admin Dashboard{% endblock %}
+
+{% block content %}
+<!--breadcrumb-->
+<div class="page-breadcrumb d-none d-lg-flex">
+  <div class="breadcrumb-trail align-items-center">
+    <h1>Create New Forum</h1>
+    <div class="breadcrumb-list">
+      <span>Add a new forum discussion</span>
+    </div>
+  </div>
+  <div class="right-end">
+    <a href="{{ path('admin_forum_index') }}" class="btn btn-secondary">
+      <i class="icon-arrow-left"></i> Back
+    </a>
+  </div>
+</div>
+<!--end breadcrumb-->
+
+<div class="row">
+    <div class="col-lg-8 offset-lg-2">
+        <div class="card radius-15 border-0">
+            <div class="card-header border-bottom">
+                <h5 class="card-title">Forum Details</h5>
+            </div>
+            <div class="card-body">
+                {{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+                
+                {% if form.vars.errors|length > 0 %}
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="icon-exclamation-circle"></i> <strong>Error:</strong> {{ form.vars.errors|first.message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endif %}
+
+                    <div class="form-group mb-3">
+                        {{ form_label(form.titre) }}
+                        {{ form_widget(form.titre, {'attr': {'class': form.titre.vars.errors|length > 0 ? 'form-control is-invalid' : 'form-control'}}) }}
+                        {% if form.titre.vars.errors|length > 0 %}
+                            <div class="invalid-feedback d-block">
+                                <i class="icon-exclamation-circle"></i> {{ form.titre.vars.errors|first.message }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group mb-3">
+                        {{ form_label(form.contenu) }}
+                        {{ form_widget(form.contenu, {'attr': {'class': form.contenu.vars.errors|length > 0 ? 'form-control is-invalid' : 'form-control'}}) }}
+                        {% if form.contenu.vars.errors|length > 0 %}
+                            <div class="invalid-feedback d-block">
+                                <i class="icon-exclamation-circle"></i> {{ form.contenu.vars.errors|first.message }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group mb-3">
+                        {{ form_label(form.status) }}
+                        {{ form_widget(form.status, {'attr': {'class': form.status.vars.errors|length > 0 ? 'form-control is-invalid' : 'form-control'}}) }}
+                        {% if form.status.vars.errors|length > 0 %}
+                            <div class="invalid-feedback d-block">
+                                <i class="icon-exclamation-circle"></i> {{ form.status.vars.errors|first.message }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group mb-3">
+                        {{ form_label(form.voyage) }}
+                        {{ form_widget(form.voyage, {'attr': {'class': form.voyage.vars.errors|length > 0 ? 'form-control is-invalid' : 'form-control'}}) }}
+                        {% if form.voyage.vars.errors|length > 0 %}
+                            <div class="invalid-feedback d-block">
+                                <i class="icon-exclamation-circle"></i> 
+                                {% for error in form.voyage.vars.errors %}
+                                    {{ error.message }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        {{ form_widget(form.save) }}
+                        <a href="{{ path('admin_forum_index') }}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

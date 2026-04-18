@@ -1,0 +1,96 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Mes Suggestions de Voyages - Carthage Voyage{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row mb-5">
+    <div class="col-12 d-flex flex-column flex-md-row justify-content-between align-items-md-center">
+      <div>
+        <h1 class="display-4 text-primary mb-3">Mes Suggestions de Voyages</h1>
+        <p class="lead text-muted mb-0">Retrouvez ici les voyages que vous avez proposes a l'equipe Carthage Voyage.</p>
+      </div>
+      <div class="mt-3 mt-md-0">
+        <a href="{{ path('app_voyages') }}" class="btn btn-outline-primary">
+          <i class="fas fa-plus-circle"></i> Nouvelle suggestion
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {% if suggestions is empty %}
+    <div class="alert alert-info" role="alert">
+      <i class="fas fa-info-circle"></i> Vous n'avez encore envoye aucune suggestion de voyage.
+      <a href="{{ path('app_voyages') }}" class="alert-link">Proposer un voyage maintenant</a>
+    </div>
+  {% else %}
+    <div class="row">
+      {% for suggestion in suggestions %}
+        <div class="col-12 mb-4">
+          <div class="card border-0 shadow-sm suggestion-card">
+            <div class="card-body p-4">
+              <div class="row align-items-start">
+                <div class="col-lg-8">
+                  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start mb-3">
+                    <div>
+                      <h4 class="mb-1">{{ suggestion.destination }}</h4>
+                      <p class="text-muted mb-0">
+                        <i class="fas fa-calendar-alt"></i> Envoyee le {{ suggestion.createdAt|date('d/m/Y a H:i') }}
+                      </p>
+                    </div>
+                    <div class="mt-3 mt-md-0">
+                      <span class="badge {% if suggestion.status == 'REVIEWED' %}bg-success{% else %}bg-warning text-dark{% endif %} px-3 py-2">
+                        {{ suggestion.status == 'REVIEWED' ? 'Traitee' : 'En attente' }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="row mb-3">
+                    <div class="col-md-4 mb-2">
+                      <small class="text-muted d-block">Ville de depart</small>
+                      <strong>{{ suggestion.departureCity ?: '-' }}</strong>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                      <small class="text-muted d-block">Date souhaitee</small>
+                      <strong>{{ suggestion.desiredDate ? suggestion.desiredDate|date('d/m/Y') : '-' }}</strong>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                      <small class="text-muted d-block">Budget</small>
+                      <strong>{{ suggestion.budget ? suggestion.budget|number_format(2, '.', ',') ~ ' TND' : '-' }}</strong>
+                    </div>
+                  </div>
+
+                  <div class="bg-light rounded p-3">
+                    <small class="text-muted d-block mb-2">Votre message</small>
+                    <p class="mb-0">{{ suggestion.message }}</p>
+                  </div>
+                </div>
+
+                <div class="col-lg-4 mt-4 mt-lg-0">
+                  <div class="border rounded p-3 h-100">
+                    <h6 class="text-primary mb-3">Resume</h6>
+                    <p class="mb-2"><strong>Nom:</strong> {{ suggestion.fullName }}</p>
+                    <p class="mb-2"><strong>Email:</strong> {{ suggestion.email }}</p>
+                    <p class="mb-0"><strong>Statut:</strong> {{ suggestion.status == 'REVIEWED' ? 'Suggestion consultee par l admin' : 'Suggestion envoyee a l admin' }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  .suggestion-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .suggestion-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
+  }
+</style>
+{% endblock %}

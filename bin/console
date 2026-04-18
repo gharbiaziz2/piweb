@@ -1,0 +1,22 @@
+#!/usr/bin/env php
+<?php
+
+use App\Kernel;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+
+if (!is_file(dirname(__DIR__).'/vendor/autoload_runtime.php')) {
+    throw new LogicException('Symfony Runtime is not installed via Composer. Remember to run "composer require symfony/runtime".');
+}
+
+require_once dirname(__DIR__).'/vendor/autoload_runtime.php';
+
+$input = new \Symfony\Component\Console\Input\ArgvInput();
+$env = $input->getParameterOption(['--env', '-e'], null);
+$debug = !(
+    $input->hasParameterOption('--no-debug', true)
+    || getenv('SYMFONY_DISABLE_DEBUG_MODE')
+);
+
+$kernel = new Kernel($env ?? 'dev', $debug);
+$application = new Application($kernel);
+exit($application->run($input));

@@ -1,0 +1,223 @@
+{% extends "layout.html.twig" %}
+
+{% block title %}Reserver - {{ chambre.numeroChambre }} a {{ hotel.nom }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row">
+    <div class="col-12 mb-4">
+      <a href="{{ path('app_hotels_show', {'hotelId': hotel.idHotel}) }}" class="btn btn-outline-primary btn-sm mb-3">
+        <i class="fas fa-arrow-left"></i> Retour
+      </a>
+      <h1 class="display-4 text-primary">Reserver une Chambre</h1>
+    </div>
+  </div>
+
+  {% if errors|default([]) is not empty %}
+    <div class="row mb-4">
+      <div class="col-12">
+        {% if errors.general|default(false) %}
+          <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>Erreur!</strong> {{ errors.general }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endif %}
+        {% if errors.dates|default(false) %}
+          <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <i class="fas fa-calendar me-2"></i>
+            <strong>Attention!</strong> {{ errors.dates }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endif %}
+        {% if errors.date_checkin|default(false) %}
+          <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-calendar-alt me-2"></i>
+            <strong>Date d'arrivee:</strong> {{ errors.date_checkin }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endif %}
+        {% if errors.date_checkout|default(false) %}
+          <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-calendar-alt me-2"></i>
+            <strong>Date de depart:</strong> {{ errors.date_checkout }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endif %}
+        {% for key, value in errors %}
+          {% if key not in ['general', 'dates', 'date_checkin', 'date_checkout'] %}
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+              <i class="fas fa-exclamation-circle me-2"></i>
+              <strong>{{ key }}:</strong> {{ value }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">Details de la Reservation</h5>
+        </div>
+        <div class="card-body">
+          <form method="POST">
+            <input type="hidden" name="_token" value="{{ csrf_token('hotel_reserve_' ~ hotel.idHotel ~ '_' ~ chambre.idChambre) }}">
+
+            <div class="row mb-4">
+              <div class="col-md-6">
+                <label for="date_checkin" class="form-label">
+                  <span class="text-danger">*</span> Date d'Arrivee
+                </label>
+                <input type="date" class="form-control" id="date_checkin" name="date_checkin" required>
+              </div>
+              <div class="col-md-6">
+                <label for="date_checkout" class="form-label">
+                  <span class="text-danger">*</span> Date de Depart
+                </label>
+                <input type="date" class="form-control" id="date_checkout" name="date_checkout" required>
+              </div>
+            </div>
+
+            <div class="mb-4 p-3 bg-light rounded">
+              <p class="mb-2">
+                <i class="fas fa-info-circle text-info me-2"></i>
+                <strong>Le prix total sera calcule automatiquement</strong>
+              </p>
+              <small class="text-muted">Prix par nuit: <strong>{{ chambre.prixChambre }} DT</strong></small>
+              <div class="mt-3 small">
+                <div class="d-flex justify-content-between">
+                  <span>Nombre de nuits:</span>
+                  <strong id="booking-nights">0</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                  <span>Sous-total:</span>
+                  <strong id="booking-subtotal">0.00 DT</strong>
+                </div>
+                <div class="d-flex justify-content-between text-success">
+                  <span>Remise:</span>
+                  <strong id="booking-discount">0.00% (0.00 DT)</strong>
+                </div>
+                <div class="d-flex justify-content-between border-top pt-2 mt-2">
+                  <span>Total estime:</span>
+                  <strong id="booking-total" class="text-success">0.00 DT</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-12">
+                <button type="submit" class="btn btn-success btn-lg w-100">
+                  <i class="fas fa-check-circle me-2"></i>Veuillez Confirmer la Reservation
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">Resume</h5>
+        </div>
+        <div class="card-body">
+          <h6 class="mb-3"><i class="fas fa-hotel text-primary me-2"></i>{{ hotel.nom }}</h6>
+
+          <p class="mb-3">
+            <strong>Chambre:</strong><br>
+            <i class="fas fa-door-open me-2"></i>{{ chambre.numeroChambre }}<br>
+            <strong>Type:</strong> {{ chambre.typeChambre }}
+          </p>
+
+          {% if chambre.image %}
+            <img src="{{ chambre.image }}" class="img-fluid rounded mb-3" alt="{{ chambre.numeroChambre }}" style="max-height: 200px; object-fit: cover;">
+          {% endif %}
+
+          <div class="border-top pt-3">
+            <p class="mb-0">
+              <strong>Prix par nuit:</strong><br>
+              <span class="h5 text-success">{{ chambre.prixChambre }} DT</span>
+            </p>
+          </div>
+
+          {% if chambre.description %}
+            <div class="border-top pt-3 mt-3">
+              <p class="text-muted small mb-0">
+                <strong>Description:</strong><br>
+                {{ chambre.description }}
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card shadow-sm border-0">
+        <div class="card-body">
+          <h6 class="card-title mb-3"><i class="fas fa-shield-alt text-info me-2"></i>Informations</h6>
+          <p class="text-muted small mb-0">
+            <i class="fas fa-check-circle text-success me-2"></i>Confirmation instantanee<br>
+            <i class="fas fa-lock text-warning me-2"></i>Paiement securise<br>
+            <i class="fas fa-phone text-primary me-2"></i>Support 24/7
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const dateCheckinInput = document.getElementById('date_checkin');
+    const dateCheckoutInput = document.getElementById('date_checkout');
+    const nightsEl = document.getElementById('booking-nights');
+    const subtotalEl = document.getElementById('booking-subtotal');
+    const discountEl = document.getElementById('booking-discount');
+    const totalEl = document.getElementById('booking-total');
+    const pricePerNight = Number({{ chambre.prixChambre|json_encode|raw }});
+
+    const today = new Date().toISOString().split('T')[0];
+    dateCheckinInput.min = today;
+    dateCheckoutInput.min = today;
+
+    function resolveDiscountPercentage(nights) {
+      if (nights >= 15) return 20;
+      if (nights >= 8) return 15;
+      if (nights >= 5) return 10;
+      if (nights >= 3) return 5;
+      return 0;
+    }
+
+    function updatePricingPreview() {
+      const checkin = dateCheckinInput.value ? new Date(dateCheckinInput.value) : null;
+      const checkout = dateCheckoutInput.value ? new Date(dateCheckoutInput.value) : null;
+
+      if (!checkin || !checkout || checkout <= checkin) {
+        nightsEl.textContent = '0';
+        subtotalEl.textContent = '0.00 DT';
+        discountEl.textContent = '0.00% (0.00 DT)';
+        totalEl.textContent = '0.00 DT';
+        return;
+      }
+
+      const nights = Math.round((checkout - checkin) / 86400000);
+      const subtotal = nights * pricePerNight;
+      const discountPercentage = resolveDiscountPercentage(nights);
+      const discountAmount = subtotal * discountPercentage / 100;
+      const total = subtotal - discountAmount;
+
+      nightsEl.textContent = String(nights);
+      subtotalEl.textContent = subtotal.toFixed(2) + ' DT';
+      discountEl.textContent = discountPercentage.toFixed(2) + '% (' + discountAmount.toFixed(2) + ' DT)';
+      totalEl.textContent = total.toFixed(2) + ' DT';
+    }
+
+    dateCheckinInput.addEventListener('change', updatePricingPreview);
+    dateCheckoutInput.addEventListener('change', updatePricingPreview);
+  });
+</script>
+{% endblock %}
